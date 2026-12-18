@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spicycraft Restaurant — Live QR Ordering Suite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+    // ==========================================
+    // INITIAL SEED DATA & DEFAULTS
+    // ==========================================
+    const DEFAULT_UPI_SETTINGS = {
+      enabled: true,
+      payeeName: 'Dhawal Panwar',
+      upiId: 'darji.dhawal654321-4@okaxis',
+    };
+
+    const INITIAL_MENU = [
+      { id: 'm1', name: 'Paneer Tikka Masala', category: 'Main Course', price: 320, isVeg: true, inStock: true, description: 'Char-grilled cottage cheese simmered in rich spiced tomato gravy.' },
+      { id: 'm2', name: 'Butter Chicken', category: 'Main Course', price: 380, isVeg: false, inStock: true, description: 'Tender tandoori chicken in velvety butter-tomato sauce.' },
+      { id: 'm3', name: 'Dal Makhani', category: 'Main Course', price: 260, isVeg: true, inStock: true, description: 'Slow-cooked black lentils finished with cream and butter.' },
+      { id: 'm4', name: 'Hyderabadi Veg Biryani', category: 'Rice & Biryani', price: 290, isVeg: true, inStock: true, description: 'Aromatic basmati rice layered with spiced vegetables and saffron.' },
+      { id: 'm5', name: 'Chicken Dum Biryani', category: 'Rice & Biryani', price: 360, isVeg: false, inStock: true, description: 'Traditional slow-cooked spiced chicken and fragrant basmati rice.' },
+      { id: 'm6', name: 'Garlic Butter Naan', category: 'Breads', price: 70, isVeg: true, inStock: true, description: 'Soft tandoor-baked flatbread brushed with garlic and butter.' },
+      { id: 'm7', name: 'Tandoori Roti', category: 'Breads', price: 35, isVeg: true, inStock: true, description: 'Whole wheat crisp flatbread cooked in a clay oven.' },
+      { id: 'm8', name: 'Crispy Veg Manchurian', category: 'Starters', price: 220, isVeg: true, inStock: true, description: 'Golden vegetable dumplings tossed in savory garlic-soy sauce.' },
+      { id: 'm9', name: 'Chicken Tikka', category: 'Starters', price: 310, isVeg: false, inStock: true, description: 'Smoky boneless chicken marinated in yogurt and Indian spices.' },
+      { id: 'm10', name: 'Mango Lassi', category: 'Beverages', price: 120, isVeg: true, inStock: true, description: 'Chilled sweet yogurt smoothie blended with ripe Alfonso mango.' },
+      { id: 'm11', name: 'Fresh Lime Soda', category: 'Beverages', price: 80, isVeg: true, inStock: true, description: 'Refreshing sweet & salted sparkling lime cooler.' },
+      { id: 'm12', name: 'Gulab Jamun (2 pcs)', category: 'Desserts', price: 110, isVeg: true, inStock: true, description: 'Warm milk dumplings soaked in cardamom rose syrup.' },
+    ];
+
+    const CATEGORIES = ['All', 'Starters', 'Main Course', 'Rice & Biryani', 'Breads', 'Beverages', 'Desserts'];
+    const TABLES = Array.from({ length: 10 }, (_, i) => i + 1);
+
+    const STORAGE_KEYS = {
+      MENU: 'spicycraft_menu_v1',
+      ORDERS: 'spicycraft_orders_v1',
+      UPI: 'spicycraft_upi_v1',
+    };
+
+    const STAFF_CREDENTIALS = {
+      chef: { username: 'chef', pin: '1234', label: 'Chef / Kitchen Staff' },
+      admin: { username: 'admin', pin: 'admin123', label: 'Restaurant Admin' },
+    };
+
+    const formatINR = (amount) =>
+      new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount || 0);
+
+    const getElapsedString = (timestamp, now) => {
+      const diffSec = Math.max(0, Math.floor((now - timestamp) / 1000));
+      const mins = Math.floor(diffSec / 60);
+      const secs = diffSec % 60;
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    };
+
+    const playKitchenBell = () => {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const playTone = (freq, startOffset, duration) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + startOffset);
+          gain.gain.exponentialRampToValueAtTime(0.35, ctx.currentTime + startOffset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + startOffset);
+          osc.stop(ctx.currentTime + startOffset + duration);
+        };
+        playTone(880, 0, 0.45);
+        playTone(1174.66, 0.18, 0.65);
+      } catch {}
+    };
+
+    const getQrImageUrl = (data, size = 220) =>
+      `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(data)}`;
+
+    function App() {
+      const [activeRole, setActiveRole] = useState('customer');
+      const [adminTab, setAdminTab] = useState('orders');
+      const [staffAuth, setStaffAuth] = useState({ chef: false, admin: false });
+      const [loginUsername, setLoginUsername] = useState('');
+      const [loginPassword, setLoginPassword] = useState('');
+      const [loginError, setLoginError] = useState('');
+
+      const [menu, setMenu] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.MENU)) || INITIAL_MENU; } catch { return INITIAL_MENU; }
+      });
+      const [orders, setOrders] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS)) || []; } catch { return []; }
+      });
+      const [upiSettings, setUpiSettings] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.UPI)) || DEFAULT_UPI_SETTINGS; } catch { return DEFAULT_UPI_SETTINGS; }
+      });
+
+      const [tableNumber, setTableNumber] = useState(1);
+      const [selectedCategory, setSelectedCategory] = useState('All');
+      const [vegOnly, setVegOnly] = useState(false);
+      const [searchQuery, setSearchQuery] = useState('');
+      const [cart, setCart] = useState({});
+      const [orderNotes, setOrderNotes] = useState('');
+      const [cartOpen, setCartOpen] = useState(false);
+      const [billOpen, setBillOpen] = useState(false);
+      const [copiedUpi, setCopiedUpi] = useState(false);
+      const [soundEnabled, setSoundEnabled] = useState(true);
+      const [nowTick, setNowTick] = useState(Date.now());
+      const [toast, setToast] = useState(null);
+      const [printBillOrder, setPrintBillOrder] = useState(null);
+      const [editingDish, setEditingDish] = useState(null);
+      const [dishFormOpen, setDishFormOpen] = useState(false);
+      const [dishForm, setDishForm] = useState({ name: '', category: 'Main Course', price: '', isVeg: true, inStock: true, description: '' });
+      const [upiDraft, setUpiDraft] = useState(upiSettings);
+      const prevPendingCountRef = useRef(0);
+
+      useEffect(() => {
+        try {
+          const t = parseInt(new URLSearchParams(window.location.search).get('table'), 10);
+          if (t >= 1 && t <= 10) setTableNumber(t);
+        } catch {}
+      }, []);
+
+      useEffect(() => { localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(menu)); }, [menu]);
+      useEffect(() => { localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders)); }, [orders]);
+      useEffect(() => { localStorage.setItem(STORAGE_KEYS.UPI, JSON.stringify(upiSettings)); }, [upiSettings]);
+
+      useEffect(() => {
+        const onStorage = (e) => {
+          if (e.key === STORAGE_KEYS.ORDERS && e.newValue) setOrders(JSON.parse(e.newValue));
+          if (e.key === STORAGE_KEYS.MENU && e.newValue) setMenu(JSON.parse(e.newValue));
+          if (e.key === STORAGE_KEYS.UPI && e.newValue) setUpiSettings(JSON.parse(e.newValue));
+        };
+        window.addEventListener('storage', onStorage);
+        return () => window.removeEventListener('storage', onStorage);
+      }, []);
+
+      useEffect(() => {
+        const id = setInterval(() => setNowTick(Date.now()), 1000);
+        return () => clearInterval(id);
+      }, []);
+
+      const showToast = useCallback((message) => {
+        setToast(message);
+        setTimeout(() => setToast(null), 3200);
+      }, []);
+
+      useEffect(() => {
+        const pendingOrders = orders.filter((o) => o.status === 'Pending');
+        if (pendingOrders.length > prevPendingCountRef.current) {
+          if (soundEnabled) playKitchenBell();
+          if (pendingOrders[0]) showToast(`🔔 New Order: Table ${pendingOrders[0].tableNumber} (#${pendingOrders[0].billId})`);
+        }
+        prevPendingCountRef.current = pendingOrders.length;
+      }, [orders, soundEnabled, showToast]);
+
+      const filteredMenu = useMemo(() => menu.filter((item) => {
+        if (selectedCategory !== 'All' && item.category !== selectedCategory) return false;
+        if (vegOnly && !item.isVeg) return false;
+        if (searchQuery.trim() && !item.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+        return true;
+      }), [menu, selectedCategory, vegOnly, searchQuery]);
+
+      const cartItems = useMemo(() => Object.entries(cart).filter(([, q]) => q > 0).map(([id, qty]) => {
+        const item = menu.find((m) => m.id === id);
+        return item ? { ...item, qty } : null;
+      }).filter(Boolean), [cart, menu]);
+
+      const cartSubtotal = useMemo(() => cartItems.reduce((s, i) => s + i.price * i.qty, 0), [cartItems]);
+      const cartGst = Math.round(cartSubtotal * 0.05);
+      const cartTotal = cartSubtotal + cartGst;
+      const cartCount = useMemo(() => cartItems.reduce((s, i) => s + i.qty, 0), [cartItems]);
+
+      const tableOrders = useMemo(() => orders.filter((o) => o.tableNumber === tableNumber).sort((a, b) => b.createdAt - a.createdAt), [orders, tableNumber]);
+
+      const activeTableBill = useMemo(() => {
+        const unpaid = tableOrders.filter((o) => o.paymentStatus !== 'Paid');
+        if (!unpaid.length) return null;
+        const map = {};
+        unpaid.forEach((o) => o.items.forEach((it) => { map[it.id] = map[it.id] ? { ...map[it.id], qty: map[it.id].qty + it.qty } : { ...it }; }));
+        const subtotal = unpaid.reduce((s, o) => s + o.subtotal, 0);
+        const gst = Math.round(subtotal * 0.05);
+        return {
+          orderIds: unpaid.map((o) => o.id),
+          items: Object.values(map),
+          subtotal, gst, total: subtotal + gst,
+          paymentStatus: unpaid.some((o) => o.paymentStatus === 'Pending Verification') ? 'Pending Verification' : 'Unpaid',
+        };
+      }, [tableOrders]);
+
+      const metrics = useMemo(() => ({
+        revenue: orders.filter((o) => o.paymentStatus === 'Paid').reduce((s, o) => s + o.total, 0),
+        activeCount: orders.filter((o) => o.status !== 'Served').length,
+        totalOrders: orders.length,
+        pendingVerify: orders.filter((o) => o.paymentStatus === 'Pending Verification').length,
+      }), [orders]);
+
+      const updateCart = (id, delta) => setCart((prev) => {
+        const q = (prev[id] || 0) + delta;
+        if (q <= 0) { const c = { ...prev }; delete c[id]; return c; }
+        return { ...prev, [id]: q };
+      });
+
+      const placeOrder = () => {
+        if (!cartItems.length) return;
+        const billId = `SC-${Math.floor(1000 + Math.random() * 9000)}`;
+        setOrders((prev) => [{
+          id: `ord_${Date.now()}`, billId, tableNumber,
+          items: cartItems.map(({ id, name, price, qty, isVeg }) => ({ id, name, price, qty, isVeg })),
+          notes: orderNotes.trim(), subtotal: cartSubtotal, gst: cartGst, total: cartTotal,
+          status: 'Pending', paymentStatus: 'Unpaid', createdAt: Date.now(),
+        }, ...prev]);
+        setCart({}); setOrderNotes(''); setCartOpen(false);
+        showToast(`Order #${billId} sent to kitchen!`);
+      };
+
+      const updateOrderStatus = (id, status) => setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o)));
+      const markPaymentStatus = (ids, paymentStatus) => {
+        const set = new Set(Array.isArray(ids) ? ids : [ids]);
+        setOrders((prev) => prev.map((o) => (set.has(o.id) ? { ...o, paymentStatus } : o)));
+        showToast(paymentStatus === 'Paid' ? 'Order marked as Paid!' : 'Staff notified for payment verification!');
+      };
+
+      const handleStaffLogin = (e, role) => {
+        e.preventDefault();
+        const creds = STAFF_CREDENTIALS[role];
+        if (loginUsername.trim().toLowerCase() === creds.username && loginPassword.trim() === creds.pin) {
+          setStaffAuth((p) => ({ ...p, [role]: true }));
+          setLoginUsername(''); setLoginPassword(''); setLoginError('');
+          showToast(`Logged in as ${creds.label}`);
+        } else {
+          setLoginError(`Invalid credentials for ${creds.label}.`);
+        }
+      };
+
+      const saveDish = (e) => {
+        e.preventDefault();
+        const priceNum = Number(dishForm.price);
+        if (!dishForm.name.trim() || !priceNum) return;
+        if (editingDish) {
+          setMenu((p) => p.map((m) => (m.id === editingDish.id ? { ...m, ...dishForm, price: priceNum } : m)));
+        } else {
+          setMenu((p) => [{ id: `m_${Date.now()}`, ...dishForm, price: priceNum }, ...p]);
+        }
+        setDishFormOpen(false);
+        showToast('Menu updated!');
+      };
+
+      const getBaseUrl = () => `${window.location.origin}${window.location.pathname}`;
+      const billUpiUrl = activeTableBill ? `upi://pay?pa=${encodeURIComponent(upiSettings.upiId)}&pn=${encodeURIComponent(upiSettings.payeeName)}&am=${activeTableBill.total}&cu=INR&tn=${encodeURIComponent(`Spicycraft Table ${tableNumber} Bill`)}` : '';
+
+      const renderLogin = (role) => (
+        <main className="flex-1 flex items-center justify-center p-4 py-12">
+          <div className="w-full max-w-md bg-white rounded-3xl p-7 shadow-xl border border-slate-200">
+            <h2 className="text-xl font-black text-center text-slate-900">{role === 'admin' ? 'Admin Login' : 'Chef KDS Login'}</h2>
+            <p className="text-xs text-slate-500 text-center mt-1 mb-5">Spicycraft Restaurant • Staff Only</p>
+            <form onSubmit={(e) => handleStaffLogin(e, role)} className="space-y-3">
+              <input type="text" placeholder="Username" value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" required />
+              <input type="password" placeholder="Password / PIN" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" required />
+              {loginError && <div className="text-xs text-red-600 font-semibold">{loginError}</div>}
+              <button type="submit" className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-black text-sm">Sign In</button>
+            </form>
+            <div className="mt-4 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 text-center">
+              Login: <b>{STAFF_CREDENTIALS[role].username}</b> / <b>{STAFF_CREDENTIALS[role].pin}</b>
+            </div>
+          </div>
+        </main>
+      );
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          {toast && <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold shadow-xl">{toast}</div>}
+
+          <header className="sticky top-0 z-40 bg-slate-900 text-white shadow-md print:hidden">
+            <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+              <div className="font-bold text-base">🍽️ Spicycraft <span className="text-amber-400 text-xs">Restaurant</span></div>
+              <nav className="flex bg-slate-800 p-1 rounded-xl gap-1">
+                {[['customer', 'Customer'], ['chef', 'Chef KDS'], ['admin', 'Admin']].map(([id, label]) => (
+                  <button key={id} onClick={() => setActiveRole(id)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${activeRole === id ? 'bg-amber-500 text-slate-900' : 'text-slate-300 hover:text-white'}`}>{label}</button>
+                ))}
+              </nav>
+            </div>
+          </header>
+
+          {activeRole === 'customer' && (
+            <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-5 pb-28">
+              <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div>
+                  <h1 className="font-bold text-lg">Welcome to Spicycraft Restaurant</h1>
+                  <p className="text-xs text-slate-500">Order directly from your table to the kitchen</p>
+                </div>
+                <div className="flex gap-2">
+                  <select value={tableNumber} onChange={(e) => setTableNumber(Number(e.target.value))} className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold">
+                    {TABLES.map((t) => <option key={t} value={t}>Table {t}</option>)}
+                  </select>
+                  <button onClick={() => setBillOpen(true)} className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold">🧾 Bill</button>
+                </div>
+              </div>
+
+              <div className="flex gap-2 mb-4">
+                <input type="text" placeholder="Search dishes..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
+                <button onClick={() => setVegOnly(!vegOnly)} className={`px-4 py-2 rounded-xl border text-sm font-semibold ${vegOnly ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'}`}>Veg Only</button>
+              </div>
+
+              <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
+                {CATEGORIES.map((c) => (
+                  <button key={c} onClick={() => setSelectedCategory(c)} className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${selectedCategory === c ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>{c}</button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {filteredMenu.map((item) => {
+                  const qty = cart[item.id] || 0;
+                  return (
+                    <div key={item.id} className={`bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between gap-2 ${!item.inStock ? 'opacity-60' : ''}`}>
+                      <div className="flex justify-between gap-2">
+                        <div>
+                          <div className="font-bold text-sm">{item.isVeg ? '🟢' : '🔴'} {item.name}</div>
+                          <p className="text-xs text-slate-500 mt-1">{item.description}</p>
+                        </div>
+                        <div className="font-bold text-sm">{formatINR(item.price)}</div>
+                      </div>
+                      <div className="flex justify-between items-center pt-2 border-t border-slate-100">
+                        <span className="text-[11px] text-slate-400">{item.category}</span>
+                        {!item.inStock ? <span className="text-xs font-bold text-red-500">Out of Stock</span> : qty === 0 ? (
+                          <button onClick={() => updateCart(item.id, 1)} className="px-4 py-1.5 rounded-lg bg-amber-500 text-slate-900 font-bold text-xs">+ Add</button>
+                        ) : (
+                          <div className="flex items-center gap-3 bg-slate-900 text-white rounded-lg px-2.5 py-1 text-xs font-bold">
+                            <button onClick={() => updateCart(item.id, -1)}>−</button><span>{qty}</span><button onClick={() => updateCart(item.id, 1)}>+</button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {cartCount > 0 && (
+                <div className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[92%] max-w-lg z-30">
+                  <button onClick={() => setCartOpen(true)} className="w-full bg-slate-900 text-white rounded-2xl px-5 py-3.5 shadow-2xl flex justify-between items-center">
+                    <div className="text-left">
+                      <div className="text-xs text-slate-400">{cartCount} item(s) • Table {tableNumber}</div>
+                      <div className="font-bold text-sm">{formatINR(cartTotal)} (incl. GST)</div>
+                    </div>
+                    <span className="font-bold text-amber-400 text-sm">View Cart →</span>
+                  </button>
+                </div>
+              )}
+            </main>
+          )}
+
+          {activeRole === 'chef' && !staffAuth.chef && renderLogin('chef')}
+          {activeRole === 'chef' && staffAuth.chef && (
+            <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5">
+              <div className="flex flex-wrap justify-between items-center gap-2 bg-white p-4 rounded-2xl border border-slate-200 mb-4">
+                <h2 className="font-bold text-lg">👨‍🍳 Kitchen Display System</h2>
+                <div className="flex gap-2">
+                  <button onClick={() => setSoundEnabled(!soundEnabled)} className="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">Sound: {soundEnabled ? 'ON' : 'OFF'}</button>
+                  <button onClick={playKitchenBell} className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Test Bell</button>
+                  <button onClick={() => { setStaffAuth((p) => ({ ...p, chef: false })); setActiveRole('customer'); }} className="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-bold">Logout</button>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {['Pending', 'Preparing', 'Ready'].map((status) => (
+                  <div key={status} className="bg-slate-100 rounded-2xl p-3 border border-slate-200 min-h-[260px]">
+                    <div className="font-bold text-sm mb-3 px-1">{status} ({orders.filter((o) => o.status === status).length})</div>
+                    <div className="space-y-3">
+                      {orders.filter((o) => o.status === status).map((order) => (
+                        <div key={order.id} className="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
+                          <div className="flex justify-between mb-2 text-xs">
+                            <span className="font-black text-sm">Table {order.tableNumber} <span className="text-slate-400 font-normal">#{order.billId}</span></span>
+                            <span className="font-bold text-amber-600">⏱ {getElapsedString(order.createdAt, nowTick)}</span>
+                          </div>
+                          <ul className="text-xs space-y-1 border-y border-slate-100 py-2 mb-2">
+                            {order.items.map((it) => <li key={it.id} className="font-semibold">{it.qty}× {it.name}</li>)}
+                          </ul>
+                          {order.notes && <div className="text-[11px] bg-yellow-50 text-yellow-800 p-1.5 rounded mb-2">Note: {order.notes}</div>}
+                          {status === 'Pending' && <button onClick={() => updateOrderStatus(order.id, 'Preparing')} className="w-full py-2 rounded-lg bg-blue-600 text-white text-xs font-bold">Start Preparing</button>}
+                          {status === 'Preparing' && <button onClick={() => updateOrderStatus(order.id, 'Ready')} className="w-full py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Mark Ready</button>}
+                          {status === 'Ready' && <button onClick={() => updateOrderStatus(order.id, 'Served')} className="w-full py-2 rounded-lg bg-slate-800 text-white text-xs font-bold">Mark Served</button>}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </main>
+          )}
+
+          {activeRole === 'admin' && !staffAuth.admin && renderLogin('admin')}
+          {activeRole === 'admin' && staffAuth.admin && (
+            <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5">
+              <div className="flex justify-between items-center mb-4 print:hidden">
+                <h2 className="font-bold text-base">🛡️ Admin Control Panel</h2>
+                <button onClick={() => { setStaffAuth((p) => ({ ...p, admin: false })); setActiveRole('customer'); }} className="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-bold">Logout</button>
+              </div>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5 print:hidden">
+                <div className="bg-white p-4 rounded-2xl border border-slate-200"><div className="text-xs text-slate-500">Revenue</div><div className="text-xl font-black text-emerald-600">{formatINR(metrics.revenue)}</div></div>
+                <div className="bg-white p-4 rounded-2xl border border-slate-200"><div className="text-xs text-slate-500">Active Orders</div><div className="text-xl font-black text-amber-600">{metrics.activeCount}</div></div>
+                <div className="bg-white p-4 rounded-2xl border border-slate-200"><div className="text-xs text-slate-500">Total Orders</div><div className="text-xl font-black">{metrics.totalOrders}</div></div>
+                <div className="bg-white p-4 rounded-2xl border border-slate-200"><div className="text-xs text-slate-500">Pending Verify</div><div className="text-xl font-black text-blue-600">{metrics.pendingVerify}</div></div>
+              </div>
+              <div className="flex flex-wrap gap-2 mb-4 print:hidden">
+                {[['orders', 'Orders'], ['qr', 'QR Code Generator'], ['menu', 'Menu Management'], ['upi', 'UPI Settings']].map(([id, label]) => (
+                  <button key={id} onClick={() => setAdminTab(id)} className={`px-4 py-2 rounded-xl text-xs font-bold ${adminTab === id ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>{label}</button>
+                ))}
+              </div>
+
+              {adminTab === 'orders' && (
+                <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 border-b border-slate-200"><tr><th className="p-3">Bill ID</th><th className="p-3">Table</th><th className="p-3">Total</th><th className="p-3">Status</th><th className="p-3">Payment</th><th className="p-3 text-right">Actions</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {orders.map((o) => (
+                        <tr key={o.id}>
+                          <td className="p-3 font-bold">#{o.billId}</td>
+                          <td className="p-3">Table {o.tableNumber}</td>
+                          <td className="p-3 font-bold">{formatINR(o.total)}</td>
+                          <td className="p-3">{o.status}</td>
+                          <td className="p-3">{o.paymentStatus}</td>
+                          <td className="p-3 text-right space-x-2">
+                            {o.paymentStatus !== 'Paid' && <button onClick={() => markPaymentStatus(o.id, 'Paid')} className="px-2 py-1 bg-emerald-600 text-white rounded font-bold">Mark Paid</button>}
+                            <button onClick={() => setPrintBillOrder(o)} className="px-2 py-1 bg-slate-900 text-white rounded font-bold">Print</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {adminTab === 'qr' && (
+                <div>
+                  <button onClick={() => window.print()} className="print:hidden mb-4 px-4 py-2 rounded-xl bg-amber-500 text-slate-900 font-bold text-xs">🖨️ Print All QR Cards</button>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                    {TABLES.map((t) => (
+                      <div key={t} className="bg-white rounded-2xl p-4 border border-slate-200 text-center">
+                        <div className="text-[10px] font-black text-amber-600 uppercase">Spicycraft Restaurant</div>
+                        <div className="text-lg font-black mb-2">Table {t}</div>
+                        <img src={getQrImageUrl(`${getBaseUrl()}?table=${t}`, 180)} className="w-36 h-36 mx-auto border rounded-xl p-1" />
+                        <p className="text-[11px] text-slate-500 mt-2">Scan to order & pay</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {adminTab === 'menu' && (
+                <div className="bg-white rounded-2xl border border-slate-200 p-4">
+                  <button onClick={() => { setEditingDish(null); setDishForm({ name: '', category: 'Main Course', price: '', isVeg: true, inStock: true, description: '' }); setDishFormOpen(true); }} className="mb-4 px-4 py-2 rounded-xl bg-amber-500 text-slate-900 font-bold text-xs">+ Add New Dish</button>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {menu.map((d) => (
+                      <div key={d.id} className="border border-slate-200 rounded-xl p-3 flex justify-between items-center">
+                        <div><div className="font-bold text-sm">{d.name}</div><div className="text-xs text-slate-500">{d.category} • {formatINR(d.price)}</div></div>
+                        <div className="flex gap-1.5">
+                          <button onClick={() => setMenu((p) => p.map((m) => (m.id === d.id ? { ...m, inStock: !m.inStock } : m)))} className={`px-2 py-1 rounded text-[11px] font-bold ${d.inStock ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{d.inStock ? 'In Stock' : 'Out'}</button>
+                          <button onClick={() => { setEditingDish(d); setDishForm({ ...d, price: String(d.price) }); setDishFormOpen(true); }} className="px-2 py-1 rounded bg-slate-100 text-xs font-bold">Edit</button>
+                          <button onClick={() => setMenu((p) => p.filter((m) => m.id !== d.id))} className="px-2 py-1 rounded bg-red-50 text-red-600 text-xs font-bold">Del</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {adminTab === 'upi' && (
+                <form onSubmit={(e) => { e.preventDefault(); setUpiSettings({ ...upiDraft }); showToast('UPI Settings saved!'); }} className="max-w-md bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+                  <div className="font-bold">UPI Payment Settings</div>
+                  <input type="text" value={upiDraft.payeeName} onChange={(e) => setUpiDraft({ ...upiDraft, payeeName: e.target.value })} className="w-full px-3 py-2 border rounded-xl text-sm" placeholder="Payee Name" required />
+                  <input type="text" value={upiDraft.upiId} onChange={(e) => setUpiDraft({ ...upiDraft, upiId: e.target.value })} className="w-full px-3 py-2 border rounded-xl text-sm" placeholder="UPI ID" required />
+                  <button type="submit" className="w-full py-2.5 bg-amber-500 text-slate-900 font-bold rounded-xl text-sm">Save UPI Settings</button>
+                </form>
+              )}
+            </main>
+          )}
+
+          {cartOpen && (
+            <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+              <div className="bg-white w-full max-w-md rounded-3xl p-5">
+                <div className="flex justify-between mb-3"><h3 className="font-bold">Table {tableNumber} Cart</h3><button onClick={() => setCartOpen(false)}>✕</button></div>
+                <div className="space-y-2 mb-3">{cartItems.map((i) => <div key={i.id} className="flex justify-between text-sm"><span>{i.qty}× {i.name}</span><span className="font-bold">{formatINR(i.price * i.qty)}</span></div>)}</div>
+                <textarea rows={2} placeholder="Special notes..." value={orderNotes} onChange={(e) => setOrderNotes(e.target.value)} className="w-full p-2 border rounded-xl text-xs mb-3" />
+                <div className="flex justify-between font-black mb-3"><span>Total (incl. 5% GST)</span><span>{formatINR(cartTotal)}</span></div>
+                <button onClick={placeOrder} className="w-full py-3 rounded-xl bg-amber-500 text-slate-900 font-black text-sm">Send Order to Kitchen</button>
+              </div>
+            </div>
+          )}
+
+          {billOpen && (
+            <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+              <div className="bg-white w-full max-w-md rounded-3xl p-5">
+                <div className="flex justify-between mb-3"><h3 className="font-bold">Digital Bill — Table {tableNumber}</h3><button onClick={() => setBillOpen(false)}>✕</button></div>
+                {!activeTableBill ? <div className="text-center py-6 text-sm text-slate-500">No unpaid orders.</div> : (
+                  <div>
+                    <div className="space-y-1 border-b pb-2 mb-2 text-xs">{activeTableBill.items.map((i) => <div key={i.id} className="flex justify-between"><span>{i.qty}× {i.name}</span><span>{formatINR(i.price * i.qty)}</span></div>)}</div>
+                    <div className="flex justify-between font-black text-base mb-3"><span>Payable Total</span><span>{formatINR(activeTableBill.total)}</span></div>
+                    {upiSettings.enabled && (
+                      <div className="bg-slate-50 border rounded-2xl p-4 text-center mb-3">
+                        <div className="text-xs font-bold mb-1">{upiSettings.payeeName}</div>
+                        <img src={getQrImageUrl(billUpiUrl, 220)} className="w-44 h-44 mx-auto border rounded-xl p-1 bg-white" />
+                        <div className="text-[11px] text-slate-500 mt-2">UPI ID: {upiSettings.upiId}</div>
+                        <div className="flex gap-2 mt-3">
+                          <button onClick={() => { navigator.clipboard.writeText(upiSettings.upiId); setCopiedUpi(true); setTimeout(() => setCopiedUpi(false), 2000); }} className="flex-1 py-2 rounded-xl bg-white border text-xs font-bold">{copiedUpi ? 'Copied!' : 'Copy UPI ID'}</button>
+                          <a href={billUpiUrl} className="flex-1 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Pay via UPI App</a>
+                        </div>
+                      </div>
+                    )}
+                    <button onClick={() => markPaymentStatus(activeTableBill.orderIds, 'Pending Verification')} className="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">I've Paid (Notify Staff)</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {printBillOrder && (
+            <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+              <div className="bg-white w-full max-w-sm rounded-3xl p-5">
+                <div className="flex justify-between mb-2 print:hidden"><span className="font-bold">Tax Invoice</span><button onClick={() => setPrintBillOrder(null)}>✕</button></div>
+                <div className="text-center border-b border-dashed pb-2 mb-2"><div className="font-black">Spicycraft Restaurant</div><div className="text-xs text-slate-500">#{printBillOrder.billId} • Table {printBillOrder.tableNumber}</div></div>
+                <div className="space-y-1 text-xs border-b border-dashed pb-2 mb-2">{printBillOrder.items.map((i) => <div key={i.id} className="flex justify-between"><span>{i.qty}× {i.name}</span><span>{formatINR(i.price * i.qty)}</span></div>)}</div>
+                <div className="flex justify-between font-black text-sm mb-3"><span>Total</span><span>{formatINR(printBillOrder.total)}</span></div>
+                <button onClick={() => window.print()} className="print:hidden w-full py-2 rounded-xl bg-slate-900 text-white font-bold text-xs">Print Invoice</button>
+              </div>
+            </div>
+          )}
+
+          {dishFormOpen && (
+            <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+              <form onSubmit={saveDish} className="bg-white w-full max-w-md rounded-3xl p-5 space-y-3">
+                <div className="flex justify-between"><span className="font-bold">{editingDish ? 'Edit Dish' : 'Add Dish'}</span><button type="button" onClick={() => setDishFormOpen(false)}>✕</button></div>
+                <input type="text" placeholder="Dish Name" value={dishForm.name} onChange={(e) => setDishForm({ ...dishForm, name: e.target.value })} className="w-full p-2 border rounded-xl text-sm" required />
+                <input type="number" placeholder="Price (₹)" value={dishForm.price} onChange={(e) => setDishForm({ ...dishForm, price: e.target.value })} className="w-full p-2 border rounded-xl text-sm" required />
+                <button type="submit" className="w-full py-2.5 bg-amber-500 text-slate-900 font-bold rounded-xl text-sm">Save Dish</button>
+              </form>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
