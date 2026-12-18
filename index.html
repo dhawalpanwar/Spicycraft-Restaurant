@@ -8,12 +8,33 @@
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Firebase Compat SDKs for Single-File Real-Time Sync -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-900">
   <div id="root"></div>
 
   <script type="text/babel">
     const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+    // ==========================================
+    // FIREBASE INITIALIZATION (Real-Time Backend)
+    // ==========================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBQhtdZAmfBDHnq1n5yL5ai6edlhvdnW_k",
+      authDomain: "spicycraft-restaurant.firebaseapp.com",
+      projectId: "spicycraft-restaurant",
+      storageBucket: "spicycraft-restaurant.firebasestorage.app",
+      messagingSenderId: "904743392899",
+      appId: "1:904743392899:web:3671d5461ddb1514eeadb6",
+      measurementId: "G-BBDERF2NZT"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.firestore();
 
     // ==========================================
     // INITIAL SEED DATA & DEFAULTS
@@ -97,15 +118,10 @@
       const [loginPassword, setLoginPassword] = useState('');
       const [loginError, setLoginError] = useState('');
 
-      const [menu, setMenu] = useState(() => {
-        try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.MENU)) || INITIAL_MENU; } catch { return INITIAL_MENU; }
-      });
-      const [orders, setOrders] = useState(() => {
-        try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS)) || []; } catch { return []; }
-      });
-      const [upiSettings, setUpiSettings] = useState(() => {
-        try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.UPI)) || DEFAULT_UPI_SETTINGS; } catch { return DEFAULT_UPI_SETTINGS; }
-      });
+      const [menu, setMenu] = useState(INITIAL_MENU);
+      const [orders, setOrders] = useState([]);
+      const [upiSettings, setUpiSettings] = useState(DEFAULT_UPI_SETTINGS);
+      const [dbConnected, setDbConnected] = useState(false);
 
       const [tableNumber, setTableNumber] = useState(1);
       const [selectedCategory, setSelectedCategory] = useState('All');
@@ -133,18 +149,51 @@
         } catch {}
       }, []);
 
-      useEffect(() => { localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(menu)); }, [menu]);
-      useEffect(() => { localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders)); }, [orders]);
-      useEffect(() => { localStorage.setItem(STORAGE_KEYS.UPI, JSON.stringify(upiSettings)); }, [upiSettings]);
-
+      // Real-Time Firestore Listeners (Multi-Device Sync)
       useEffect(() => {
-        const onStorage = (e) => {
-          if (e.key === STORAGE_KEYS.ORDERS && e.newValue) setOrders(JSON.parse(e.newValue));
-          if (e.key === STORAGE_KEYS.MENU && e.newValue) setMenu(JSON.parse(e.newValue));
-          if (e.key === STORAGE_KEYS.UPI && e.newValue) setUpiSettings(JSON.parse(e.newValue));
+        const unsubOrders = db.collection('spicycraft_orders').onSnapshot(
+          (snap) => {
+            const list = snap.docs
+              .map((doc) => ({ id: doc.id, ...doc.data() }))
+              .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            setOrders(list);
+            setDbConnected(true);
+          },
+          (err) => {
+            console.error('Firestore orders error:', err);
+          }
+        );
+
+        const unsubMenu = db.collection('spicycraft_menu').onSnapshot(
+          (snap) => {
+            if (!snap.empty) {
+              setMenu(snap.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
+            } else {
+              // Seed initial menu once into Firestore
+              INITIAL_MENU.forEach((item) => {
+                db.collection('spicycraft_menu').doc(item.id).set(item).catch(() => {});
+              });
+            }
+          },
+          (err) => console.error('Firestore menu error:', err)
+        );
+
+        const unsubUpi = db.collection('spicycraft_settings').doc('upi').onSnapshot(
+          (doc) => {
+            if (doc.exists) {
+              const data = doc.data();
+              setUpiSettings(data);
+              setUpiDraft(data);
+            }
+          },
+          (err) => console.error('Firestore UPI error:', err)
+        );
+
+        return () => {
+          unsubOrders();
+          unsubMenu();
+          unsubUpi();
         };
-        window.addEventListener('storage', onStorage);
-        return () => window.removeEventListener('storage', onStorage);
       }, []);
 
       useEffect(() => {
@@ -187,75 +236,139 @@
 
       const activeTableBill = useMemo(() => {
         const unpaid = tableOrders.filter((o) => o.paymentStatus !== 'Paid');
-        if (!unpaid.length) return null;
-        const map = {};
-        unpaid.forEach((o) => o.items.forEach((it) => { map[it.id] = map[it.id] ? { ...map[it.id], qty: map[it.id].qty + it.qty } : { ...it }; }));
+        if (unpaid.length === 0) return null;
+        const itemsMap = {};
+        unpaid.forEach((ord) => {
+          ord.items.forEach((it) => {
+            if (!itemsMap[it.id]) itemsMap[it.id] = { ...it };
+            else itemsMap[it.id].qty += it.qty;
+          });
+        });
         const subtotal = unpaid.reduce((s, o) => s + o.subtotal, 0);
         const gst = Math.round(subtotal * 0.05);
         return {
           orderIds: unpaid.map((o) => o.id),
-          items: Object.values(map),
-          subtotal, gst, total: subtotal + gst,
-          paymentStatus: unpaid.some((o) => o.paymentStatus === 'Pending Verification') ? 'Pending Verification' : 'Unpaid',
+          items: Object.values(itemsMap),
+          subtotal,
+          gst,
+          total: subtotal + gst,
+          paymentStatus: unpaid.some((o) => o.paymentStatus === 'Pending Verification')
+            ? 'Pending Verification'
+            : 'Unpaid',
         };
       }, [tableOrders]);
 
-      const metrics = useMemo(() => ({
-        revenue: orders.filter((o) => o.paymentStatus === 'Paid').reduce((s, o) => s + o.total, 0),
-        activeCount: orders.filter((o) => o.status !== 'Served').length,
-        totalOrders: orders.length,
-        pendingVerify: orders.filter((o) => o.paymentStatus === 'Pending Verification').length,
-      }), [orders]);
+      const metrics = useMemo(() => {
+        const revenue = orders.filter((o) => o.paymentStatus === 'Paid').reduce((s, o) => s + o.total, 0);
+        const activeCount = orders.filter((o) => o.status !== 'Served').length;
+        const pendingVerify = orders.filter((o) => o.paymentStatus === 'Pending Verification').length;
+        return { revenue, activeCount, totalOrders: orders.length, pendingVerify };
+      }, [orders]);
 
-      const updateCart = (id, delta) => setCart((prev) => {
-        const q = (prev[id] || 0) + delta;
-        if (q <= 0) { const c = { ...prev }; delete c[id]; return c; }
-        return { ...prev, [id]: q };
-      });
-
-      const placeOrder = () => {
-        if (!cartItems.length) return;
-        const billId = `SC-${Math.floor(1000 + Math.random() * 9000)}`;
-        setOrders((prev) => [{
-          id: `ord_${Date.now()}`, billId, tableNumber,
-          items: cartItems.map(({ id, name, price, qty, isVeg }) => ({ id, name, price, qty, isVeg })),
-          notes: orderNotes.trim(), subtotal: cartSubtotal, gst: cartGst, total: cartTotal,
-          status: 'Pending', paymentStatus: 'Unpaid', createdAt: Date.now(),
-        }, ...prev]);
-        setCart({}); setOrderNotes(''); setCartOpen(false);
-        showToast(`Order #${billId} sent to kitchen!`);
+      const updateCart = (id, delta) => {
+        setCart((prev) => {
+          const nextQty = (prev[id] || 0) + delta;
+          if (nextQty <= 0) {
+            const copy = { ...prev };
+            delete copy[id];
+            return copy;
+          }
+          return { ...prev, [id]: nextQty };
+        });
       };
 
-      const updateOrderStatus = (id, status) => setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o)));
-      const markPaymentStatus = (ids, paymentStatus) => {
-        const set = new Set(Array.isArray(ids) ? ids : [ids]);
-        setOrders((prev) => prev.map((o) => (set.has(o.id) ? { ...o, paymentStatus } : o)));
-        showToast(paymentStatus === 'Paid' ? 'Order marked as Paid!' : 'Staff notified for payment verification!');
+      const placeOrder = async () => {
+        if (!cartItems.length) return;
+        const billId = `SC-${Math.floor(1000 + Math.random() * 9000)}`;
+        const newId = `ord_${Date.now()}`;
+        const orderData = {
+          id: newId,
+          billId,
+          tableNumber,
+          items: cartItems.map(({ id, name, price, qty, isVeg }) => ({ id, name, price, qty, isVeg })),
+          notes: orderNotes.trim(),
+          subtotal: cartSubtotal,
+          gst: cartGst,
+          total: cartTotal,
+          status: 'Pending',
+          paymentStatus: 'Unpaid',
+          createdAt: Date.now(),
+        };
+        try {
+          await db.collection('spicycraft_orders').doc(newId).set(orderData);
+          setCart({}); setOrderNotes(''); setCartOpen(false);
+          showToast(`Order #${billId} sent to kitchen!`);
+        } catch (err) {
+          console.error(err);
+          showToast('Order error! Check Firestore rules.');
+        }
+      };
+
+      const updateOrderStatus = async (id, status) => {
+        try {
+          await db.collection('spicycraft_orders').doc(id).update({ status });
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      const markPaymentStatus = async (ids, paymentStatus) => {
+        const list = Array.isArray(ids) ? ids : [ids];
+        try {
+          await Promise.all(
+            list.map((id) => db.collection('spicycraft_orders').doc(id).update({ paymentStatus }))
+          );
+          showToast(paymentStatus === 'Paid' ? 'Order marked as Paid!' : 'Staff notified for payment verification!');
+        } catch (err) {
+          console.error(err);
+        }
       };
 
       const handleStaffLogin = (e, role) => {
         e.preventDefault();
         const creds = STAFF_CREDENTIALS[role];
         if (loginUsername.trim().toLowerCase() === creds.username && loginPassword.trim() === creds.pin) {
-          setStaffAuth((p) => ({ ...p, [role]: true }));
+          setStaffAuth((prev) => ({ ...prev, [role]: true }));
           setLoginUsername(''); setLoginPassword(''); setLoginError('');
-          showToast(`Logged in as ${creds.label}`);
+          showToast(`Logged in as ${creds.label}!`);
         } else {
           setLoginError(`Invalid credentials for ${creds.label}.`);
         }
       };
 
-      const saveDish = (e) => {
+      const saveDish = async (e) => {
         e.preventDefault();
         const priceNum = Number(dishForm.price);
         if (!dishForm.name.trim() || !priceNum) return;
-        if (editingDish) {
-          setMenu((p) => p.map((m) => (m.id === editingDish.id ? { ...m, ...dishForm, price: priceNum } : m)));
-        } else {
-          setMenu((p) => [{ id: `m_${Date.now()}`, ...dishForm, price: priceNum }, ...p]);
+        try {
+          if (editingDish) {
+            await db.collection('spicycraft_menu').doc(editingDish.id).update({ ...dishForm, price: priceNum });
+          } else {
+            const newId = `m_${Date.now()}`;
+            await db.collection('spicycraft_menu').doc(newId).set({ id: newId, ...dishForm, price: priceNum });
+          }
+          setDishFormOpen(false);
+          showToast('Menu updated live!');
+        } catch (err) {
+          console.error(err);
         }
-        setDishFormOpen(false);
-        showToast('Menu updated!');
+      };
+
+      const toggleDishStock = async (d) => {
+        try {
+          await db.collection('spicycraft_menu').doc(d.id).update({ inStock: !d.inStock });
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      const deleteDish = async (id) => {
+        try {
+          await db.collection('spicycraft_menu').doc(id).delete();
+          showToast('Dish deleted!');
+        } catch (err) {
+          console.error(err);
+        }
       };
 
       const getBaseUrl = () => `${window.location.origin}${window.location.pathname}`;
@@ -285,7 +398,12 @@
 
           <header className="sticky top-0 z-40 bg-slate-900 text-white shadow-md print:hidden">
             <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-              <div className="font-bold text-base">🍽️ Spicycraft <span className="text-amber-400 text-xs">Restaurant</span></div>
+              <div className="font-bold text-base flex items-center gap-2">
+                <span>🍽️ Spicycraft <span className="text-amber-400 text-xs">Restaurant</span></span>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${dbConnected ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`}>
+                  {dbConnected ? '● LIVE' : '○ Connecting...'}
+                </span>
+              </div>
               <nav className="flex bg-slate-800 p-1 rounded-xl gap-1">
                 {[['customer', 'Customer'], ['chef', 'Chef KDS'], ['admin', 'Admin']].map(([id, label]) => (
                   <button key={id} onClick={() => setActiveRole(id)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${activeRole === id ? 'bg-amber-500 text-slate-900' : 'text-slate-300 hover:text-white'}`}>{label}</button>
@@ -465,9 +583,9 @@
                       <div key={d.id} className="border border-slate-200 rounded-xl p-3 flex justify-between items-center">
                         <div><div className="font-bold text-sm">{d.name}</div><div className="text-xs text-slate-500">{d.category} • {formatINR(d.price)}</div></div>
                         <div className="flex gap-1.5">
-                          <button onClick={() => setMenu((p) => p.map((m) => (m.id === d.id ? { ...m, inStock: !m.inStock } : m)))} className={`px-2 py-1 rounded text-[11px] font-bold ${d.inStock ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{d.inStock ? 'In Stock' : 'Out'}</button>
+                          <button onClick={() => toggleDishStock(d)} className={`px-2 py-1 rounded text-[11px] font-bold ${d.inStock ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{d.inStock ? 'In Stock' : 'Out'}</button>
                           <button onClick={() => { setEditingDish(d); setDishForm({ ...d, price: String(d.price) }); setDishFormOpen(true); }} className="px-2 py-1 rounded bg-slate-100 text-xs font-bold">Edit</button>
-                          <button onClick={() => setMenu((p) => p.filter((m) => m.id !== d.id))} className="px-2 py-1 rounded bg-red-50 text-red-600 text-xs font-bold">Del</button>
+                          <button onClick={() => deleteDish(d.id)} className="px-2 py-1 rounded bg-red-50 text-red-600 text-xs font-bold">Del</button>
                         </div>
                       </div>
                     ))}
@@ -476,7 +594,7 @@
               )}
 
               {adminTab === 'upi' && (
-                <form onSubmit={(e) => { e.preventDefault(); setUpiSettings({ ...upiDraft }); showToast('UPI Settings saved!'); }} className="max-w-md bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+                <form onSubmit={async (e) => { e.preventDefault(); try { await db.collection('spicycraft_settings').doc('upi').set({ ...upiDraft }); showToast('UPI Settings saved live!'); } catch (err) { console.error(err); } }} className="max-w-md bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
                   <div className="font-bold">UPI Payment Settings</div>
                   <input type="text" value={upiDraft.payeeName} onChange={(e) => setUpiDraft({ ...upiDraft, payeeName: e.target.value })} className="w-full px-3 py-2 border rounded-xl text-sm" placeholder="Payee Name" required />
                   <input type="text" value={upiDraft.upiId} onChange={(e) => setUpiDraft({ ...upiDraft, upiId: e.target.value })} className="w-full px-3 py-2 border rounded-xl text-sm" placeholder="UPI ID" required />
