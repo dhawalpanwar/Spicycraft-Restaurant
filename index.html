@@ -297,32 +297,8 @@
       ['thums up', 'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=600&q=80'],
       // Hot Beverages
       ['chai', 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=80'],
-      ['tea', 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=80'],
-      ['cappuccino', 'https://images.unsplash.com/photo-1572442388796-11668a67e53d?auto=format&fit=crop&w=600&q=80'],
-      ['coffee', 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80'],
-      ['hot chocolate', 'https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?auto=format&fit=crop&w=600&q=80'],
-      // Desserts
-      ['gulab jamun', 'https://images.unsplash.com/photo-1589119908995-c6838fa146e1?auto=format&fit=crop&w=600&q=80'],
-      ['rasmalai', 'https://images.unsplash.com/photo-1589119908995-c6838fa146e1?auto=format&fit=crop&w=600&q=80'],
-      ['brownie', 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=600&q=80'],
-      ['lava cake', 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=600&q=80'],
-      ['ice cream', 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=600&q=80'],
-      ['kulfi', 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=600&q=80'],
-      ['halwa', 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=600&q=80'],
     ];
 
-    const getDishImage = (item) => {
-      if (item && item.image) return item.image;
-      const name = (item?.name || '').toLowerCase();
-      for (const [keyword, url] of DISH_IMAGE_BY_KEYWORD) {
-        if (name.includes(keyword)) return url;
-      }
-      return CATEGORY_IMAGES[item?.category] || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=80';
-    };
-
-    // ==========================================
-    // UTILITY HELPERS
-    // ==========================================
     const formatINR = (amount) =>
       new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount || 0);
 
@@ -333,20 +309,28 @@
       return `${mins}:${secs.toString().padStart(2, '0')}`;
     };
 
-    // Synthesized two-tone kitchen bell chime using Web Audio API
-    const playKitchenBell = () => {
+    // Synthesized kitchen alert sounds using Web Audio API
+    const SOUND_OPTIONS = [
+      { id: 'service_bell', label: '🔔 Hotel Service Bell' },
+      { id: 'urgent_triple', label: '🚨 Urgent Triple Alert' },
+      { id: 'classic_chime', label: '🎵 Classic Chime' },
+      { id: 'digital_ping', label: '📡 Modern Digital Ping' },
+      { id: 'whistle', label: '📣 Kitchen Whistle' },
+    ];
+
+    const playKitchenBell = (soundType = 'service_bell') => {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
 
-        const playTone = (freq, startOffset, duration) => {
+        const playTone = (freq, startOffset, duration, type = 'sine', volume = 0.4) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
-          osc.type = 'sine';
+          osc.type = type;
           osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
           gain.gain.setValueAtTime(0.001, ctx.currentTime + startOffset);
-          gain.gain.exponentialRampToValueAtTime(0.35, ctx.currentTime + startOffset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + startOffset + 0.015);
           gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + duration);
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -354,8 +338,36 @@
           osc.stop(ctx.currentTime + startOffset + duration);
         };
 
-        playTone(880, 0, 0.45);
-        playTone(1174.66, 0.18, 0.65);
+        if (soundType === 'urgent_triple') {
+          playTone(1046.5, 0, 0.14, 'square', 0.25);
+          playTone(1046.5, 0.18, 0.14, 'square', 0.25);
+          playTone(1318.5, 0.36, 0.28, 'square', 0.3);
+        } else if (soundType === 'classic_chime') {
+          playTone(880, 0, 0.45, 'sine', 0.35);
+          playTone(1174.66, 0.18, 0.65, 'sine', 0.35);
+        } else if (soundType === 'digital_ping') {
+          playTone(1480, 0, 0.25, 'triangle', 0.4);
+          playTone(1975.5, 0.1, 0.5, 'triangle', 0.3);
+        } else if (soundType === 'whistle') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1200, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(2200, ctx.currentTime + 0.18);
+          osc.frequency.exponentialRampToValueAtTime(1800, ctx.currentTime + 0.38);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.42);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.42);
+        } else {
+          // Hotel Service Bell (bright harmonic ring)
+          playTone(2093, 0, 0.9, 'sine', 0.35);
+          playTone(3136, 0, 0.6, 'sine', 0.2);
+          playTone(4186, 0, 0.4, 'sine', 0.12);
+        }
       } catch {
         // Audio playback blocked or unavailable
       }
@@ -390,6 +402,9 @@
       const [copiedUpi, setCopiedUpi] = useState(false);
 
       const [soundEnabled, setSoundEnabled] = useState(true);
+      const [soundType, setSoundType] = useState(() => {
+        try { return localStorage.getItem('spicycraft_chef_sound') || 'service_bell'; } catch { return 'service_bell'; }
+      });
       const [nowTick, setNowTick] = useState(Date.now());
       const [toast, setToast] = useState(null);
       const prevPendingCountRef = useRef(0);
@@ -484,11 +499,11 @@
       useEffect(() => {
         const pendingOrders = orders.filter((o) => o.status === 'Pending');
         if (pendingOrders.length > prevPendingCountRef.current) {
-          if (soundEnabled) playKitchenBell();
+          if (soundEnabled) playKitchenBell(soundType);
           if (pendingOrders[0]) showToast(`🔔 New Order: Table ${pendingOrders[0].tableNumber} (#${pendingOrders[0].billId})`);
         }
         prevPendingCountRef.current = pendingOrders.length;
-      }, [orders, soundEnabled, showToast]);
+      }, [orders, soundEnabled, soundType, showToast]);
 
       const filteredMenu = useMemo(() => menu.filter((item) => {
         if (selectedCategory !== 'All' && item.category !== selectedCategory) return false;
@@ -789,7 +804,7 @@
                   <button onClick={() => setCartOpen(true)} className="w-full bg-slate-900 text-white rounded-2xl px-5 py-3.5 shadow-2xl flex justify-between items-center">
                     <div className="text-left">
                       <div className="text-xs text-slate-400">{cartCount} item(s) • Table {tableNumber}</div>
-                      <div className="font-bold text-sm">{formatINR(cartTotal)} (incl. GST)</div>
+                      <div className="font-bold text-sm">{formatINR(cartTotal)} (incl. 5% GST)</div>
                     </div>
                     <span className="font-bold text-amber-400 text-sm">View Cart →</span>
                   </button>
@@ -801,11 +816,28 @@
           {activeRole === 'chef' && !staffAuth.chef && renderLogin('chef')}
           {activeRole === 'chef' && staffAuth.chef && (
             <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5">
-              <div className="flex flex-wrap justify-between items-center gap-2 bg-white p-4 rounded-2xl border border-slate-200 mb-4">
-                <h2 className="font-bold text-lg">👨‍🍳 Kitchen Display System</h2>
-                <div className="flex gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-5 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <div>
+                  <h2 className="font-bold text-base text-slate-900">👨‍🍳 Chef Kitchen Display (KDS)</h2>
+                  <p className="text-xs text-slate-500">Live incoming orders sorted by queue time</p>
+                </div>
+                <div className="flex flex-wrap gap-2 items-center">
+                  <select
+                    value={soundType}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setSoundType(next);
+                      try { localStorage.setItem('spicycraft_chef_sound', next); } catch {}
+                      playKitchenBell(next);
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  >
+                    {SOUND_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>{opt.label}</option>
+                    ))}
+                  </select>
                   <button onClick={() => setSoundEnabled(!soundEnabled)} className="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">Sound: {soundEnabled ? 'ON' : 'OFF'}</button>
-                  <button onClick={playKitchenBell} className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Test Bell</button>
+                  <button onClick={() => playKitchenBell(soundType)} className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Test Bell</button>
                   <button onClick={() => { setStaffAuth((p) => ({ ...p, chef: false })); setActiveRole('customer'); }} className="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-bold">Logout</button>
                 </div>
               </div>
