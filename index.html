@@ -11,6 +11,14 @@
   <!-- Firebase Compat SDKs for Single-File Real-Time Sync -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    @media print {
+      body {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-900">
   <div id="root"></div>
@@ -46,34 +54,275 @@
     };
 
     const INITIAL_MENU = [
-      { id: 'm1', name: 'Paneer Tikka Masala', category: 'Main Course', price: 320, isVeg: true, inStock: true, description: 'Char-grilled cottage cheese simmered in rich spiced tomato gravy.' },
-      { id: 'm2', name: 'Butter Chicken', category: 'Main Course', price: 380, isVeg: false, inStock: true, description: 'Tender tandoori chicken in velvety butter-tomato sauce.' },
-      { id: 'm3', name: 'Dal Makhani', category: 'Main Course', price: 260, isVeg: true, inStock: true, description: 'Slow-cooked black lentils finished with cream and butter.' },
-      { id: 'm4', name: 'Hyderabadi Veg Biryani', category: 'Rice & Biryani', price: 290, isVeg: true, inStock: true, description: 'Aromatic basmati rice layered with spiced vegetables and saffron.' },
-      { id: 'm5', name: 'Chicken Dum Biryani', category: 'Rice & Biryani', price: 360, isVeg: false, inStock: true, description: 'Traditional slow-cooked spiced chicken and fragrant basmati rice.' },
-      { id: 'm6', name: 'Garlic Butter Naan', category: 'Breads', price: 70, isVeg: true, inStock: true, description: 'Soft tandoor-baked flatbread brushed with garlic and butter.' },
-      { id: 'm7', name: 'Tandoori Roti', category: 'Breads', price: 35, isVeg: true, inStock: true, description: 'Whole wheat crisp flatbread cooked in a clay oven.' },
-      { id: 'm8', name: 'Crispy Veg Manchurian', category: 'Starters', price: 220, isVeg: true, inStock: true, description: 'Golden vegetable dumplings tossed in savory garlic-soy sauce.' },
-      { id: 'm9', name: 'Chicken Tikka', category: 'Starters', price: 310, isVeg: false, inStock: true, description: 'Smoky boneless chicken marinated in yogurt and Indian spices.' },
-      { id: 'm10', name: 'Mango Lassi', category: 'Beverages', price: 120, isVeg: true, inStock: true, description: 'Chilled sweet yogurt smoothie blended with ripe Alfonso mango.' },
-      { id: 'm11', name: 'Fresh Lime Soda', category: 'Beverages', price: 80, isVeg: true, inStock: true, description: 'Refreshing sweet & salted sparkling lime cooler.' },
-      { id: 'm12', name: 'Gulab Jamun (2 pcs)', category: 'Desserts', price: 110, isVeg: true, inStock: true, description: 'Warm milk dumplings soaked in cardamom rose syrup.' },
+      // === STARTERS (12) ===
+      { id: 'm1', name: 'Crispy Veg Manchurian', category: 'Starters', price: 110, isVeg: true, inStock: true, description: 'Golden vegetable dumplings tossed in savory garlic-soy sauce.' },
+      { id: 'm2', name: 'Chicken Tikka', category: 'Starters', price: 170, isVeg: false, inStock: true, description: 'Smoky boneless chicken marinated in yogurt and Indian spices.' },
+      { id: 'm3', name: 'Paneer Tikka Dry', category: 'Starters', price: 150, isVeg: true, inStock: true, description: 'Char-grilled cottage cheese cubes with capsicum and onion.' },
+      { id: 'm4', name: 'Hara Bhara Kabab', category: 'Starters', price: 110, isVeg: true, inStock: true, description: 'Crispy spinach, green pea, and potato patties.' },
+      { id: 'm5', name: 'Veg Spring Rolls', category: 'Starters', price: 90, isVeg: true, inStock: true, description: 'Crispy rolls stuffed with spiced cabbage, carrot, and noodles.' },
+      { id: 'm6', name: 'Chilli Paneer Dry', category: 'Starters', price: 140, isVeg: true, inStock: true, description: 'Fried paneer tossed with green chillies, garlic, and bell peppers.' },
+      { id: 'm7', name: 'Cheese Corn Balls', category: 'Starters', price: 120, isVeg: true, inStock: true, description: 'Golden fried crispy balls loaded with melted cheese and sweet corn.' },
+      { id: 'm8', name: 'Crispy Chilli Potato', category: 'Starters', price: 90, isVeg: true, inStock: true, description: 'Honey-chilli glazed crispy potato fingers with sesame seeds.' },
+      { id: 'm9', name: 'Tandoori Mushroom', category: 'Starters', price: 130, isVeg: true, inStock: true, description: 'Marinated button mushrooms roasted in a clay tandoor.' },
+      { id: 'm10', name: 'Chicken Lollipop (6 pcs)', category: 'Starters', price: 160, isVeg: false, inStock: true, description: 'Spicy fried chicken winglets served with schezwan dip.' },
+      { id: 'm11', name: 'Chilli Chicken Dry', category: 'Starters', price: 165, isVeg: false, inStock: true, description: 'Wok-tossed crispy chicken with onion, capsicum, and spicy soy.' },
+      { id: 'm12', name: 'Chicken Malai Tikka', category: 'Starters', price: 180, isVeg: false, inStock: true, description: 'Creamy, mildly spiced tender chicken grilled to perfection.' },
+
+      // === FAST FOOD & CHAAT (12) ===
+      { id: 'ff1', name: 'Pav Bhaji (Butter)', category: 'Fast Food', price: 80, isVeg: true, inStock: true, description: 'Spicy mashed vegetable curry served with 2 butter-toasted pav.' },
+      { id: 'ff2', name: 'Cheese Pav Bhaji', category: 'Fast Food', price: 100, isVeg: true, inStock: true, description: 'Classic butter pav bhaji topped generously with grated cheese.' },
+      { id: 'ff3', name: 'Pani Puri (8 pcs)', category: 'Fast Food', price: 30, isVeg: true, inStock: true, description: 'Crispy puris with spicy mint water, tamarind chutney, and aloo.' },
+      { id: 'ff4', name: 'Sev Puri', category: 'Fast Food', price: 45, isVeg: true, inStock: true, description: 'Flat puris loaded with potato, chutneys, onion, and fine sev.' },
+      { id: 'ff5', name: 'Dahi Puri', category: 'Fast Food', price: 50, isVeg: true, inStock: true, description: 'Sweet curd, chutneys, and sev stuffed in crispy puris.' },
+      { id: 'ff6', name: 'Bhel Puri', category: 'Fast Food', price: 40, isVeg: true, inStock: true, description: 'Tangy puffed rice chaat with chutneys, veggies, and sev.' },
+      { id: 'ff7', name: 'Vada Pav (Butter)', category: 'Fast Food', price: 25, isVeg: true, inStock: true, description: 'Mumbai-style spicy potato fritter in a buttered bun with chutney.' },
+      { id: 'ff8', name: 'Cheese Vada Pav', category: 'Fast Food', price: 40, isVeg: true, inStock: true, description: 'Crispy vada pav loaded with melted cheese and garlic chutney.' },
+      { id: 'ff9', name: 'Classic Salted Fries', category: 'Fast Food', price: 60, isVeg: true, inStock: true, description: 'Crispy golden French fries lightly salted.' },
+      { id: 'ff10', name: 'Peri Peri Fries', category: 'Fast Food', price: 75, isVeg: true, inStock: true, description: 'Crispy fries tossed in tangy spicy peri peri masala.' },
+      { id: 'ff11', name: 'Loaded Cheese Fries', category: 'Fast Food', price: 95, isVeg: true, inStock: true, description: 'French fries topped with creamy cheese sauce and jalapenos.' },
+      { id: 'ff12', name: 'Samosa Chaat (2 pcs)', category: 'Fast Food', price: 50, isVeg: true, inStock: true, description: 'Crushed crispy samosas topped with curd, chana, and chutneys.' },
+
+      // === PIZZA & PASTA (10) ===
+      { id: 'pp1', name: 'Margherita Pizza (8")', category: 'Pizza & Pasta', price: 120, isVeg: true, inStock: true, description: 'Classic mozzarella cheese and fresh tomato basil sauce.' },
+      { id: 'pp2', name: 'Farmhouse Veg Pizza (8")', category: 'Pizza & Pasta', price: 160, isVeg: true, inStock: true, description: 'Loaded with onion, capsicum, tomato, sweet corn, and mushroom.' },
+      { id: 'pp3', name: 'Paneer Tikka Pizza (8")', category: 'Pizza & Pasta', price: 180, isVeg: true, inStock: true, description: 'Tandoori paneer cubes, red paprika, and mozzarella cheese.' },
+      { id: 'pp4', name: 'Cheese Burst Corn Pizza', category: 'Pizza & Pasta', price: 175, isVeg: true, inStock: true, description: 'Liquid cheese-filled crust topped with sweet corn and herbs.' },
+      { id: 'pp5', name: 'Chicken Tikka Pizza (8")', category: 'Pizza & Pasta', price: 210, isVeg: false, inStock: true, description: 'Smoky chicken tikka, onion, jalapenos, and mozzarella.' },
+      { id: 'pp6', name: 'White Sauce Alfredo Pasta', category: 'Pizza & Pasta', price: 140, isVeg: true, inStock: true, description: 'Creamy cheesy white sauce penne pasta with exotic veggies.' },
+      { id: 'pp7', name: 'Red Sauce Arrabbiata Pasta', category: 'Pizza & Pasta', price: 130, isVeg: true, inStock: true, description: 'Tangy spicy tomato basil penne pasta with olives.' },
+      { id: 'pp8', name: 'Pink Sauce Mix Pasta', category: 'Pizza & Pasta', price: 150, isVeg: true, inStock: true, description: 'Perfect blend of creamy white and tangy red sauce pasta.' },
+      { id: 'pp9', name: 'Chicken Alfredo Pasta', category: 'Pizza & Pasta', price: 180, isVeg: false, inStock: true, description: 'Rich creamy white sauce pasta with grilled chicken strips.' },
+      { id: 'pp10', name: 'Cheese Garlic Bread (4 pcs)', category: 'Pizza & Pasta', price: 85, isVeg: true, inStock: true, description: 'Toasted garlic baguette topped with melted mozzarella and herbs.' },
+
+      // === BURGERS & SANDWICHES (10) ===
+      { id: 'bs1', name: 'Crispy Aloo Tikki Burger', category: 'Burgers & Sandwiches', price: 49, isVeg: true, inStock: true, description: 'Crispy potato patty with lettuce, onion, and tangy mayo.' },
+      { id: 'bs2', name: 'Veg Cheese Burger', category: 'Burgers & Sandwiches', price: 69, isVeg: true, inStock: true, description: 'Herb veggie patty with melted cheese slice and sauces.' },
+      { id: 'bs3', name: 'Paneer Crunchy Burger', category: 'Burgers & Sandwiches', price: 95, isVeg: true, inStock: true, description: 'Crispy spiced paneer patty with tandoori mayo and lettuce.' },
+      { id: 'bs4', name: 'Double Decker Veg Burger', category: 'Burgers & Sandwiches', price: 110, isVeg: true, inStock: true, description: 'Two crispy patties, double cheese, jalapenos, and special sauce.' },
+      { id: 'bs5', name: 'Crispy Chicken Burger', category: 'Burgers & Sandwiches', price: 105, isVeg: false, inStock: true, description: 'Golden fried chicken fillet with lettuce and garlic mayo.' },
+      { id: 'bs6', name: 'Veg Club Grilled Sandwich', category: 'Burgers & Sandwiches', price: 85, isVeg: true, inStock: true, description: 'Triple-layered grilled sandwich with veggies, coleslaw, and cheese.' },
+      { id: 'bs7', name: 'Cheese Chutney Sandwich', category: 'Burgers & Sandwiches', price: 65, isVeg: true, inStock: true, description: 'Grilled bread with spicy green chutney and generous cheese.' },
+      { id: 'bs8', name: 'Paneer Tandoori Sandwich', category: 'Burgers & Sandwiches', price: 99, isVeg: true, inStock: true, description: 'Grilled sandwich stuffed with smoky paneer tikka and cheese.' },
+      { id: 'bs9', name: 'Corn Spinach Grilled Sandwich', category: 'Burgers & Sandwiches', price: 90, isVeg: true, inStock: true, description: 'Creamy sweet corn and spinach filling toasted golden.' },
+      { id: 'bs10', name: 'Chicken Mayo Sandwich', category: 'Burgers & Sandwiches', price: 110, isVeg: false, inStock: true, description: 'Shredded chicken mixed with creamy mayo and black pepper.' },
+
+      // === CHINESE (10) ===
+      { id: 'ch1', name: 'Veg Hakka Noodles', category: 'Chinese', price: 99, isVeg: true, inStock: true, description: 'Stir-fried noodles with crunchy veggies and light soy sauce.' },
+      { id: 'ch2', name: 'Veg Schezwan Noodles', category: 'Chinese', price: 110, isVeg: true, inStock: true, description: 'Spicy schezwan-tossed noodles with bell peppers and spring onion.' },
+      { id: 'ch3', name: 'Chilli Garlic Noodles', category: 'Chinese', price: 110, isVeg: true, inStock: true, description: 'Smoky noodles infused with burnt garlic and red chillies.' },
+      { id: 'ch4', name: 'Veg Fried Rice', category: 'Chinese', price: 95, isVeg: true, inStock: true, description: 'Classic wok-tossed basmati rice with finely chopped vegetables.' },
+      { id: 'ch5', name: 'Schezwan Fried Rice', category: 'Chinese', price: 105, isVeg: true, inStock: true, description: 'Fiery schezwan-flavored fried rice with veggies.' },
+      { id: 'ch6', name: 'Veg Manchurian Gravy', category: 'Chinese', price: 120, isVeg: true, inStock: true, description: 'Crispy veg dumplings simmered in thick soy-garlic gravy.' },
+      { id: 'ch7', name: 'Chilli Paneer Gravy', category: 'Chinese', price: 145, isVeg: true, inStock: true, description: 'Soft paneer cubes in spicy Indo-Chinese dark gravy.' },
+      { id: 'ch8', name: 'Chicken Hakka Noodles', category: 'Chinese', price: 135, isVeg: false, inStock: true, description: 'Stir-fried noodles with tender chicken strips and veggies.' },
+      { id: 'ch9', name: 'Chicken Fried Rice', category: 'Chinese', price: 130, isVeg: false, inStock: true, description: 'Aromatic wok-tossed rice with egg, chicken, and soy.' },
+      { id: 'ch10', name: 'Hot & Sour Veg Soup', category: 'Chinese', price: 70, isVeg: true, inStock: true, description: 'Tangy, peppery vegetable soup topped with crispy noodles.' },
+
+      // === SOUTH INDIAN (8) ===
+      { id: 'si1', name: 'Plain Paper Dosa', category: 'South Indian', price: 60, isVeg: true, inStock: true, description: 'Crispy golden rice-lentil crepe served with sambar and chutneys.' },
+      { id: 'si2', name: 'Masala Dosa', category: 'South Indian', price: 80, isVeg: true, inStock: true, description: 'Classic crispy dosa stuffed with spiced potato masala.' },
+      { id: 'si3', name: 'Butter Masala Dosa', category: 'South Indian', price: 95, isVeg: true, inStock: true, description: 'Masala dosa roasted generously in pure butter.' },
+      { id: 'si4', name: 'Mysore Masala Dosa', category: 'South Indian', price: 105, isVeg: true, inStock: true, description: 'Spicy red garlic chutney spread inside crispy masala dosa.' },
+      { id: 'si5', name: 'Cheese Masala Dosa', category: 'South Indian', price: 115, isVeg: true, inStock: true, description: 'Loaded with melted cheese and spicy potato filling.' },
+      { id: 'si6', name: 'Steamed Idli Sambar (3 pcs)', category: 'South Indian', price: 50, isVeg: true, inStock: true, description: 'Soft fluffy rice cakes served with hot sambar and coconut chutney.' },
+      { id: 'si7', name: 'Medu Vada (2 pcs)', category: 'South Indian', price: 55, isVeg: true, inStock: true, description: 'Crispy savory lentil doughnuts with sambar and chutney.' },
+      { id: 'si8', name: 'Onion Tomato Uttapam', category: 'South Indian', price: 85, isVeg: true, inStock: true, description: 'Thick rice pancake topped with onion, tomato, and coriander.' },
+
+      // === MAIN COURSE (12) ===
+      { id: 'mc1', name: 'Paneer Tikka Masala', category: 'Main Course', price: 170, isVeg: true, inStock: true, description: 'Char-grilled cottage cheese simmered in rich spiced tomato gravy.' },
+      { id: 'mc2', name: 'Butter Chicken', category: 'Main Course', price: 210, isVeg: false, inStock: true, description: 'Tender tandoori chicken in velvety butter-tomato sauce.' },
+      { id: 'mc3', name: 'Dal Makhani', category: 'Main Course', price: 135, isVeg: true, inStock: true, description: 'Slow-cooked black lentils finished with cream and butter.' },
+      { id: 'mc4', name: 'Dal Tadka (Yellow)', category: 'Main Course', price: 110, isVeg: true, inStock: true, description: 'Yellow lentils tempered with ghee, cumin, garlic, and red chilli.' },
+      { id: 'mc5', name: 'Kadai Paneer', category: 'Main Course', price: 165, isVeg: true, inStock: true, description: 'Paneer and capsicum cooked in freshly ground kadai masala.' },
+      { id: 'mc6', name: 'Shahi Paneer', category: 'Main Course', price: 170, isVeg: true, inStock: true, description: 'Rich creamy cashew-tomato gravy with soft cottage cheese.' },
+      { id: 'mc7', name: 'Palak Paneer', category: 'Main Course', price: 155, isVeg: true, inStock: true, description: 'Fresh spinach puree simmered with paneer and mild spices.' },
+      { id: 'mc8', name: 'Mix Veg Kolhapuri', category: 'Main Course', price: 130, isVeg: true, inStock: true, description: 'Spicy Maharashtrian-style mixed vegetable curry.' },
+      { id: 'mc9', name: 'Chana Masala', category: 'Main Course', price: 115, isVeg: true, inStock: true, description: 'Tangy North Indian chickpea curry with aromatic spices.' },
+      { id: 'mc10', name: 'Malai Kofta', category: 'Main Course', price: 170, isVeg: true, inStock: true, description: 'Soft paneer-potato dumplings in sweet creamy cashew gravy.' },
+      { id: 'mc11', name: 'Chicken Kadai', category: 'Main Course', price: 205, isVeg: false, inStock: true, description: 'Spicy wok-cooked chicken with bell peppers and whole spices.' },
+      { id: 'mc12', name: 'Mutton Rogan Josh', category: 'Main Course', price: 260, isVeg: false, inStock: true, description: 'Slow-braised Kashmiri-style aromatic mutton curry.' },
+
+      // === RICE & BIRYANI (8) ===
+      { id: 'rb1', name: 'Hyderabadi Veg Biryani', category: 'Rice & Biryani', price: 140, isVeg: true, inStock: true, description: 'Aromatic basmati rice layered with spiced vegetables and saffron.' },
+      { id: 'rb2', name: 'Chicken Dum Biryani', category: 'Rice & Biryani', price: 190, isVeg: false, inStock: true, description: 'Traditional slow-cooked spiced chicken and fragrant basmati rice.' },
+      { id: 'rb3', name: 'Paneer Tikka Biryani', category: 'Rice & Biryani', price: 165, isVeg: true, inStock: true, description: 'Smoky paneer tikka layered with saffron biryani rice.' },
+      { id: 'rb4', name: 'Mutton Dum Biryani', category: 'Rice & Biryani', price: 240, isVeg: false, inStock: true, description: 'Royal slow-cooked mutton biryani served with raita.' },
+      { id: 'rb5', name: 'Egg Biryani', category: 'Rice & Biryani', price: 135, isVeg: false, inStock: true, description: 'Fragrant masala rice cooked with spiced boiled eggs.' },
+      { id: 'rb6', name: 'Jeera Rice', category: 'Rice & Biryani', price: 85, isVeg: true, inStock: true, description: 'Fluffy basmati rice tempered with roasted cumin seeds and ghee.' },
+      { id: 'rb7', name: 'Veg Pulao', category: 'Rice & Biryani', price: 105, isVeg: true, inStock: true, description: 'Mildly spiced basmati rice cooked with seasonal vegetables.' },
+      { id: 'rb8', name: 'Steamed Basmati Rice', category: 'Rice & Biryani', price: 70, isVeg: true, inStock: true, description: 'Plain steamed long-grain fragrant basmati rice.' },
+
+      // === BREADS (7) ===
+      { id: 'br1', name: 'Garlic Butter Naan', category: 'Breads', price: 40, isVeg: true, inStock: true, description: 'Soft tandoor-baked flatbread brushed with garlic and butter.' },
+      { id: 'br2', name: 'Butter Naan', category: 'Breads', price: 30, isVeg: true, inStock: true, description: 'Classic soft tandoori naan glazed with butter.' },
+      { id: 'br3', name: 'Plain Naan', category: 'Breads', price: 25, isVeg: true, inStock: true, description: 'Soft clay-oven baked refined flour flatbread.' },
+      { id: 'br4', name: 'Tandoori Roti', category: 'Breads', price: 15, isVeg: true, inStock: true, description: 'Whole wheat crisp flatbread cooked in a clay oven.' },
+      { id: 'br5', name: 'Butter Tandoori Roti', category: 'Breads', price: 20, isVeg: true, inStock: true, description: 'Whole wheat tandoori roti brushed with melted butter.' },
+      { id: 'br6', name: 'Laccha Paratha', category: 'Breads', price: 35, isVeg: true, inStock: true, description: 'Multi-layered flaky whole wheat flatbread.' },
+      { id: 'br7', name: 'Cheese Garlic Naan', category: 'Breads', price: 65, isVeg: true, inStock: true, description: 'Tandoori naan stuffed with melted cheese and roasted garlic.' },
+
+      // === COLD DRINKS & SHAKES (11) ===
+      { id: 'cd1', name: 'Coca-Cola (Can)', category: 'Cold Drinks & Shakes', price: 40, isVeg: true, inStock: true, description: 'Chilled classic Coca-Cola 300ml can.' },
+      { id: 'cd2', name: 'Sprite (Can)', category: 'Cold Drinks & Shakes', price: 40, isVeg: true, inStock: true, description: 'Chilled refreshing lemon-lime Sprite.' },
+      { id: 'cd3', name: 'Thums Up (Can)', category: 'Cold Drinks & Shakes', price: 40, isVeg: true, inStock: true, description: 'Strong fizzy chilled Thums Up.' },
+      { id: 'cd4', name: 'Fresh Lime Soda', category: 'Cold Drinks & Shakes', price: 35, isVeg: true, inStock: true, description: 'Sweet & salted sparkling fresh lemon cooler.' },
+      { id: 'cd5', name: 'Virgin Mint Mojito', category: 'Cold Drinks & Shakes', price: 65, isVeg: true, inStock: true, description: 'Refreshing mint, lemon, and fizzy soda mocktail.' },
+      { id: 'cd6', name: 'Blue Lagoon Mocktail', category: 'Cold Drinks & Shakes', price: 75, isVeg: true, inStock: true, description: 'Chilled blue curacao, lemon, and sprite cooler.' },
+      { id: 'cd7', name: 'Mango Lassi', category: 'Cold Drinks & Shakes', price: 55, isVeg: true, inStock: true, description: 'Thick sweet yogurt smoothie blended with ripe mango.' },
+      { id: 'cd8', name: 'Classic Cold Coffee', category: 'Cold Drinks & Shakes', price: 60, isVeg: true, inStock: true, description: 'Chilled creamy coffee blended with milk and ice.' },
+      { id: 'cd9', name: 'Cold Coffee with Ice Cream', category: 'Cold Drinks & Shakes', price: 85, isVeg: true, inStock: true, description: 'Rich cold coffee topped with a scoop of vanilla ice cream.' },
+      { id: 'cd10', name: 'Oreo Chocolate Shake', category: 'Cold Drinks & Shakes', price: 90, isVeg: true, inStock: true, description: 'Thick creamy milkshake blended with Oreo cookies and chocolate.' },
+      { id: 'cd11', name: 'Strawberry Thick Shake', category: 'Cold Drinks & Shakes', price: 85, isVeg: true, inStock: true, description: 'Sweet creamy milkshake made with strawberry crush.' },
+
+      // === HOT BEVERAGES (5) ===
+      { id: 'hb1', name: 'Masala Chai', category: 'Hot Beverages', price: 20, isVeg: true, inStock: true, description: 'Aromatic Indian tea brewed with ginger, cardamom, and spices.' },
+      { id: 'hb2', name: 'Ginger Elaichi Tea', category: 'Hot Beverages', price: 20, isVeg: true, inStock: true, description: 'Freshly brewed hot tea infused with ginger and cardamom.' },
+      { id: 'hb3', name: 'Hot Cappuccino', category: 'Hot Beverages', price: 55, isVeg: true, inStock: true, description: 'Rich espresso topped with steamed milk and creamy foam.' },
+      { id: 'hb4', name: 'Classic Filter Coffee', category: 'Hot Beverages', price: 40, isVeg: true, inStock: true, description: 'Strong South Indian style hot frothy coffee.' },
+      { id: 'hb5', name: 'Hot Chocolate', category: 'Hot Beverages', price: 65, isVeg: true, inStock: true, description: 'Warm velvety chocolate drink topped with cocoa.' },
+
+      // === DESSERTS (8) ===
+      { id: 'ds1', name: 'Gulab Jamun (2 pcs)', category: 'Desserts', price: 40, isVeg: true, inStock: true, description: 'Warm milk dumplings soaked in cardamom rose syrup.' },
+      { id: 'ds2', name: 'Rasmalai (2 pcs)', category: 'Desserts', price: 60, isVeg: true, inStock: true, description: 'Soft cottage cheese patties soaked in saffron-pistachio milk.' },
+      { id: 'ds3', name: 'Chocolate Brownie', category: 'Desserts', price: 65, isVeg: true, inStock: true, description: 'Rich fudgy warm walnut chocolate brownie.' },
+      { id: 'ds4', name: 'Sizzling Brownie with Ice Cream', category: 'Desserts', price: 110, isVeg: true, inStock: true, description: 'Hot brownie on sizzler plate with vanilla ice cream & chocolate sauce.' },
+      { id: 'ds5', name: 'Choco Lava Cake', category: 'Desserts', price: 65, isVeg: true, inStock: true, description: 'Warm chocolate cake with a gooey molten chocolate center.' },
+      { id: 'ds6', name: 'Vanilla Ice Cream (2 Scoops)', category: 'Desserts', price: 45, isVeg: true, inStock: true, description: 'Classic creamy vanilla ice cream.' },
+      { id: 'ds7', name: 'Malai Kulfi Stick', category: 'Desserts', price: 35, isVeg: true, inStock: true, description: 'Traditional rich creamy Indian milk kulfi.' },
+      { id: 'ds8', name: 'Gajar Ka Halwa', category: 'Desserts', price: 60, isVeg: true, inStock: true, description: 'Warm slow-cooked carrot pudding topped with dry fruits.' },
     ];
 
-    const CATEGORIES = ['All', 'Starters', 'Main Course', 'Rice & Biryani', 'Breads', 'Beverages', 'Desserts'];
+    const CATEGORIES = ['All', 'Starters', 'Fast Food', 'Pizza & Pasta', 'Burgers & Sandwiches', 'Chinese', 'South Indian', 'Main Course', 'Rice & Biryani', 'Breads', 'Cold Drinks & Shakes', 'Hot Beverages', 'Desserts'];
     const TABLES = Array.from({ length: 10 }, (_, i) => i + 1);
-
-    const STORAGE_KEYS = {
-      MENU: 'spicycraft_menu_v1',
-      ORDERS: 'spicycraft_orders_v1',
-      UPI: 'spicycraft_upi_v1',
-    };
-
     const STAFF_CREDENTIALS = {
       chef: { username: 'chef', pin: '1234', label: 'Chef / Kitchen Staff' },
       admin: { username: 'admin', pin: 'admin123', label: 'Restaurant Admin' },
     };
+    const getBaseUrl = () => {
+      const liveUrl = 'https://spicycraft-restaurant-git-main-dhawalpanwar.vercel.app/';
+      try {
+        if (window.location.hostname.includes('vercel.app')) {
+          return `${window.location.origin}${window.location.pathname}`;
+        }
+        return liveUrl;
+      } catch {
+        return liveUrl;
+      }
+    };
 
+    // Category-based fallback photography (all verified real food photos from Unsplash)
+    const CATEGORY_IMAGES = {
+      'Starters': 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=600&q=80',
+      'Fast Food': 'https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=600&q=80',
+      'Pizza & Pasta': 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=600&q=80',
+      'Burgers & Sandwiches': 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80',
+      'Chinese': 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=600&q=80',
+      'South Indian': 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=600&q=80',
+      'Main Course': 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80',
+      'Rice & Biryani': 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=600&q=80',
+      'Breads': 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=600&q=80',
+      'Cold Drinks & Shakes': 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=600&q=80',
+      'Hot Beverages': 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=80',
+      'Desserts': 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=600&q=80',
+    };
+
+    // Curated, food-only Unsplash photos matched by dish keyword (no people, no text fallbacks)
+    const DISH_IMAGE_BY_KEYWORD = [
+      // Fast Food & Chaat
+      ['sev puri', 'https://images.unsplash.com/photo-1601050690117-94f5f6fa8bd7?auto=format&fit=crop&w=600&q=80'],
+      ['dahi puri', 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=600&q=80'],
+      ['pani puri', 'https://images.unsplash.com/photo-1601050690117-94f5f6fa8bd7?auto=format&fit=crop&w=600&q=80'],
+      ['bhel puri', 'https://images.unsplash.com/photo-1626132647523-66f5bf380027?auto=format&fit=crop&w=600&q=80'],
+      ['pav bhaji', 'https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=600&q=80'],
+      ['vada pav', 'https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=600&q=80'],
+      ['samosa', 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=600&q=80'],
+      ['fries', 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=600&q=80'],
+      // Pizza & Pasta
+      ['garlic bread', 'https://images.unsplash.com/photo-1573140401552-3fab0b24306f?auto=format&fit=crop&w=600&q=80'],
+      ['alfredo', 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=600&q=80'],
+      ['arrabbiata', 'https://images.unsplash.com/photo-1563379926898-05f4575a45d8?auto=format&fit=crop&w=600&q=80'],
+      ['pasta', 'https://images.unsplash.com/photo-1555949258-eb67b1ef0ceb?auto=format&fit=crop&w=600&q=80'],
+      ['margherita', 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=600&q=80'],
+      ['pizza', 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=600&q=80'],
+      // Burgers & Sandwiches
+      ['chicken burger', 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80'],
+      ['burger', 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=600&q=80'],
+      ['sandwich', 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=600&q=80'],
+      // Chinese & Starters
+      ['manchurian', 'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=600&q=80'],
+      ['spring roll', 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80'],
+      ['noodles', 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=600&q=80'],
+      ['fried rice', 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=600&q=80'],
+      ['soup', 'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=600&q=80'],
+      ['lollipop', 'https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=600&q=80'],
+      ['tikka', 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=600&q=80'],
+      ['kabab', 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=600&q=80'],
+      ['mushroom', 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=80'],
+      ['chilli paneer', 'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=600&q=80'],
+      ['chilli chicken', 'https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=600&q=80'],
+      ['potato', 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=600&q=80'],
+      // South Indian
+      ['idli', 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=600&q=80'],
+      ['vada', 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=600&q=80'],
+      ['uttapam', 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=600&q=80'],
+      ['dosa', 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=600&q=80'],
+      // Main Course
+      ['butter chicken', 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=600&q=80'],
+      ['dal makhani', 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80'],
+      ['dal tadka', 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80'],
+      ['palak paneer', 'https://images.unsplash.com/photo-1618449840665-9ed506d73a34?auto=format&fit=crop&w=600&q=80'],
+      ['paneer', 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80'],
+      ['chana masala', 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=600&q=80'],
+      ['mutton', 'https://images.unsplash.com/photo-1545247181-516773cae754?auto=format&fit=crop&w=600&q=80'],
+      ['chicken', 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=600&q=80'],
+      // Rice & Biryani
+      ['biryani', 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=600&q=80'],
+      ['pulao', 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=600&q=80'],
+      ['jeera rice', 'https://images.unsplash.com/photo-1516684732162-798a0062be99?auto=format&fit=crop&w=600&q=80'],
+      ['rice', 'https://images.unsplash.com/photo-1516684732162-798a0062be99?auto=format&fit=crop&w=600&q=80'],
+      // Breads
+      ['naan', 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=600&q=80'],
+      ['roti', 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80'],
+      ['paratha', 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=600&q=80'],
+      // Cold Drinks & Shakes
+      ['mojito', 'https://images.unsplash.com/photo-1551538827-9c037cb4f32a?auto=format&fit=crop&w=600&q=80'],
+      ['blue lagoon', 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=600&q=80'],
+      ['lime soda', 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=600&q=80'],
+      ['lassi', 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=600&q=80'],
+      ['cold coffee', 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=600&q=80'],
+      ['oreo', 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=600&q=80'],
+      ['strawberry', 'https://images.unsplash.com/photo-1579954115545-a95591f28bfc?auto=format&fit=crop&w=600&q=80'],
+      ['coca', 'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=600&q=80'],
+      ['sprite', 'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=600&q=80'],
+      ['thums up', 'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=600&q=80'],
+      // Hot Beverages
+      ['chai', 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=80'],
+      ['tea', 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=80'],
+      ['cappuccino', 'https://images.unsplash.com/photo-1572442388796-11668a67e53d?auto=format&fit=crop&w=600&q=80'],
+      ['coffee', 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80'],
+      ['hot chocolate', 'https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?auto=format&fit=crop&w=600&q=80'],
+      // Desserts
+      ['gulab jamun', 'https://images.unsplash.com/photo-1589119908995-c6838fa146e1?auto=format&fit=crop&w=600&q=80'],
+      ['rasmalai', 'https://images.unsplash.com/photo-1589119908995-c6838fa146e1?auto=format&fit=crop&w=600&q=80'],
+      ['brownie', 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=600&q=80'],
+      ['lava cake', 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=600&q=80'],
+      ['ice cream', 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=600&q=80'],
+      ['kulfi', 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=600&q=80'],
+      ['halwa', 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=600&q=80'],
+    ];
+
+    const getDishImage = (item) => {
+      if (item && item.image) return item.image;
+      const name = (item?.name || '').toLowerCase();
+      for (const [keyword, url] of DISH_IMAGE_BY_KEYWORD) {
+        if (name.includes(keyword)) return url;
+      }
+      return CATEGORY_IMAGES[item?.category] || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=80';
+    };
+
+    // ==========================================
+    // UTILITY HELPERS
+    // ==========================================
     const formatINR = (amount) =>
       new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount || 0);
 
@@ -84,11 +333,13 @@
       return `${mins}:${secs.toString().padStart(2, '0')}`;
     };
 
+    // Synthesized two-tone kitchen bell chime using Web Audio API
     const playKitchenBell = () => {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
+
         const playTone = (freq, startOffset, duration) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
@@ -102,9 +353,12 @@
           osc.start(ctx.currentTime + startOffset);
           osc.stop(ctx.currentTime + startOffset + duration);
         };
+
         playTone(880, 0, 0.45);
         playTone(1174.66, 0.18, 0.65);
-      } catch {}
+      } catch {
+        // Audio playback blocked or unavailable
+      }
     };
 
     const getQrImageUrl = (data, size = 220) =>
@@ -113,6 +367,8 @@
     function App() {
       const [activeRole, setActiveRole] = useState('customer');
       const [adminTab, setAdminTab] = useState('orders');
+      const [dbConnected, setDbConnected] = useState(false);
+
       const [staffAuth, setStaffAuth] = useState({ chef: false, admin: false });
       const [loginUsername, setLoginUsername] = useState('');
       const [loginPassword, setLoginPassword] = useState('');
@@ -121,7 +377,7 @@
       const [menu, setMenu] = useState(INITIAL_MENU);
       const [orders, setOrders] = useState([]);
       const [upiSettings, setUpiSettings] = useState(DEFAULT_UPI_SETTINGS);
-      const [dbConnected, setDbConnected] = useState(false);
+      const [upiDraft, setUpiDraft] = useState(DEFAULT_UPI_SETTINGS);
 
       const [tableNumber, setTableNumber] = useState(1);
       const [selectedCategory, setSelectedCategory] = useState('All');
@@ -132,62 +388,81 @@
       const [cartOpen, setCartOpen] = useState(false);
       const [billOpen, setBillOpen] = useState(false);
       const [copiedUpi, setCopiedUpi] = useState(false);
+
       const [soundEnabled, setSoundEnabled] = useState(true);
       const [nowTick, setNowTick] = useState(Date.now());
       const [toast, setToast] = useState(null);
+      const prevPendingCountRef = useRef(0);
+
       const [printBillOrder, setPrintBillOrder] = useState(null);
       const [editingDish, setEditingDish] = useState(null);
       const [dishFormOpen, setDishFormOpen] = useState(false);
-      const [dishForm, setDishForm] = useState({ name: '', category: 'Main Course', price: '', isVeg: true, inStock: true, description: '' });
-      const [upiDraft, setUpiDraft] = useState(upiSettings);
-      const prevPendingCountRef = useRef(0);
+      const [dishForm, setDishForm] = useState({
+        name: '',
+        category: 'Main Course',
+        price: '',
+        isVeg: true,
+        inStock: true,
+        description: '',
+      });
 
       useEffect(() => {
         try {
-          const t = parseInt(new URLSearchParams(window.location.search).get('table'), 10);
+          const params = new URLSearchParams(window.location.search);
+          const t = parseInt(params.get('table'), 10);
           if (t >= 1 && t <= 10) setTableNumber(t);
         } catch {}
       }, []);
 
-      // Real-Time Firestore Listeners (Multi-Device Sync)
       useEffect(() => {
-        const unsubOrders = db.collection('spicycraft_orders').onSnapshot(
-          (snap) => {
-            const list = snap.docs
-              .map((doc) => ({ id: doc.id, ...doc.data() }))
-              .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            setOrders(list);
-            setDbConnected(true);
-          },
-          (err) => {
-            console.error('Firestore orders error:', err);
-          }
-        );
+        const unsubOrders = db
+          .collection('spicycraft_orders')
+          .orderBy('createdAt', 'desc')
+          .onSnapshot(
+            (snap) => {
+              const list = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+              setOrders(list);
+              setDbConnected(true);
+            },
+            (err) => console.error('Firestore Orders error:', err)
+          );
 
-        const unsubMenu = db.collection('spicycraft_menu').onSnapshot(
-          (snap) => {
-            if (!snap.empty) {
-              setMenu(snap.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
-            } else {
-              // Seed initial menu once into Firestore
-              INITIAL_MENU.forEach((item) => {
-                db.collection('spicycraft_menu').doc(item.id).set(item).catch(() => {});
-              });
-            }
-          },
-          (err) => console.error('Firestore menu error:', err)
-        );
+        const unsubMenu = db
+          .collection('spicycraft_menu')
+          .onSnapshot(
+            (snap) => {
+              if (!snap.empty) {
+                const dbItems = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+                // Merge INITIAL_MENU (113+ items) with Firebase items so nothing is hidden
+                const mergedMap = new Map();
+                INITIAL_MENU.forEach((item) => mergedMap.set(item.id, item));
+                dbItems.forEach((item) => {
+                  const base = mergedMap.get(item.id) || {};
+                  mergedMap.set(item.id, { ...base, ...item });
+                });
+                setMenu(Array.from(mergedMap.values()));
+              } else {
+                setMenu(INITIAL_MENU);
+              }
+              setDbConnected(true);
+            },
+            (err) => console.error('Firestore Menu error:', err)
+          );
 
-        const unsubUpi = db.collection('spicycraft_settings').doc('upi').onSnapshot(
-          (doc) => {
-            if (doc.exists) {
-              const data = doc.data();
-              setUpiSettings(data);
-              setUpiDraft(data);
-            }
-          },
-          (err) => console.error('Firestore UPI error:', err)
-        );
+        const unsubUpi = db
+          .collection('spicycraft_settings')
+          .doc('upi')
+          .onSnapshot(
+            (doc) => {
+              if (doc.exists) {
+                const data = doc.data();
+                setUpiSettings(data);
+                setUpiDraft(data);
+              }
+              setDbConnected(true);
+            },
+            (err) => console.error('Firestore UPI error:', err)
+          );
 
         return () => {
           unsubOrders();
@@ -371,13 +646,19 @@
         }
       };
 
-      // Fixed live Vercel URL so Table QR codes always work when scanned
-      const LIVE_APP_URL = 'https://spicycraft-restaurant-git-main-dhawalpanwar.vercel.app/';
-      const getBaseUrl = () => {
-        if (window.location.hostname.includes('vercel.app')) {
-          return `${window.location.origin}${window.location.pathname}`;
+      const syncFullMenuToDb = async () => {
+        try {
+          const batch = db.batch();
+          INITIAL_MENU.forEach((item) => {
+            const ref = db.collection('spicycraft_menu').doc(item.id);
+            batch.set(ref, item, { merge: true });
+          });
+          await batch.commit();
+          showToast(`✅ All ${INITIAL_MENU.length} dishes synced live!`);
+        } catch (err) {
+          console.error(err);
+          showToast('Sync error! Check Firestore rules.');
         }
-        return LIVE_APP_URL;
       };
       const billUpiUrl = activeTableBill ? `upi://pay?pa=${encodeURIComponent(upiSettings.upiId)}&pn=${encodeURIComponent(upiSettings.payeeName)}&am=${activeTableBill.total}&cu=INR&tn=${encodeURIComponent(`Spicycraft Table ${tableNumber} Bill`)}` : '';
 
@@ -428,39 +709,70 @@
                 </div>
                 <div className="flex gap-2">
                   <select value={tableNumber} onChange={(e) => setTableNumber(Number(e.target.value))} className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold">
-                    {TABLES.map((t) => <option key={t} value={t}>Table {t}</option>)}
+                    {TABLES.map((t) => (
+                      <option key={t} value={t}>Table {t}</option>
+                    ))}
                   </select>
-                  <button onClick={() => setBillOpen(true)} className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold">🧾 Bill</button>
+                  <button
+                    onClick={() => setBillOpen(true)}
+                    className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 text-sm font-bold shadow-sm transition"
+                  >
+                    🧾 Bill
+                  </button>
                 </div>
               </div>
 
-              <div className="flex gap-2 mb-4">
-                <input type="text" placeholder="Search dishes..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
-                <button onClick={() => setVegOnly(!vegOnly)} className={`px-4 py-2 rounded-xl border text-sm font-semibold ${vegOnly ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'}`}>Veg Only</button>
+              <div className="flex flex-col sm:flex-row gap-3 mb-4">
+                <input
+                  type="text"
+                  placeholder="Search dishes..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+                <button
+                  onClick={() => setVegOnly((v) => !v)}
+                  className={`px-4 py-2.5 rounded-xl border text-sm font-bold transition ${vegOnly ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}`}
+                >
+                  🟢 Veg Only
+                </button>
               </div>
 
-              <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
-                {CATEGORIES.map((c) => (
-                  <button key={c} onClick={() => setSelectedCategory(c)} className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${selectedCategory === c ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>{c}</button>
+              <div className="flex gap-2 overflow-x-auto pb-2 mb-5">
+                {CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${selectedCategory === cat ? 'bg-slate-900 text-amber-400' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'}`}
+                  >
+                    {cat}
+                  </button>
                 ))}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 {filteredMenu.map((item) => {
                   const qty = cart[item.id] || 0;
                   return (
-                    <div key={item.id} className={`bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between gap-2 ${!item.inStock ? 'opacity-60' : ''}`}>
-                      <div className="flex justify-between gap-2">
-                        <div>
-                          <div className="font-bold text-sm">{item.isVeg ? '🟢' : '🔴'} {item.name}</div>
-                          <p className="text-xs text-slate-500 mt-1">{item.description}</p>
+                    <div key={item.id} className={`bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between transition hover:shadow-md ${!item.inStock ? 'opacity-60' : ''}`}>
+                      <div>
+                        <div className="flex items-start justify-between gap-2 mb-1.5">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className={`w-3.5 h-3.5 shrink-0 rounded-sm border flex items-center justify-center ${item.isVeg ? 'border-emerald-600' : 'border-red-600'}`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${item.isVeg ? 'bg-emerald-600' : 'bg-red-600'}`} />
+                            </span>
+                            <div className="font-bold text-sm text-slate-900 truncate">{item.name}</div>
+                          </div>
+                          <span className="bg-slate-900 text-amber-400 px-2.5 py-0.5 rounded-full text-xs font-black shrink-0">
+                            {formatINR(item.price)}
+                          </span>
                         </div>
-                        <div className="font-bold text-sm">{formatINR(item.price)}</div>
+                        <p className="text-xs text-slate-500 line-clamp-2">{item.description}</p>
                       </div>
-                      <div className="flex justify-between items-center pt-2 border-t border-slate-100">
-                        <span className="text-[11px] text-slate-400">{item.category}</span>
+                      <div className="flex justify-between items-center pt-3 mt-3 border-t border-slate-100">
+                        <span className="text-[11px] font-semibold text-slate-400">{item.category}</span>
                         {!item.inStock ? <span className="text-xs font-bold text-red-500">Out of Stock</span> : qty === 0 ? (
-                          <button onClick={() => updateCart(item.id, 1)} className="px-4 py-1.5 rounded-lg bg-amber-500 text-slate-900 font-bold text-xs">+ Add</button>
+                          <button onClick={() => updateCart(item.id, 1)} className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-xs shadow-sm transition">+ Add</button>
                         ) : (
                           <div className="flex items-center gap-3 bg-slate-900 text-white rounded-lg px-2.5 py-1 text-xs font-bold">
                             <button onClick={() => updateCart(item.id, -1)}>−</button><span>{qty}</span><button onClick={() => updateCart(item.id, 1)}>+</button>
@@ -598,7 +910,10 @@
 
               {adminTab === 'menu' && (
                 <div className="bg-white rounded-2xl border border-slate-200 p-4">
-                  <button onClick={() => { setEditingDish(null); setDishForm({ name: '', category: 'Main Course', price: '', isVeg: true, inStock: true, description: '' }); setDishFormOpen(true); }} className="mb-4 px-4 py-2 rounded-xl bg-amber-500 text-slate-900 font-bold text-xs">+ Add New Dish</button>
+                  <div className="flex flex-wrap items-center gap-2 mb-4">
+                    <button onClick={() => { setEditingDish(null); setDishForm({ name: '', category: 'Main Course', price: '', isVeg: true, inStock: true, description: '' }); setDishFormOpen(true); }} className="px-4 py-2 rounded-xl bg-amber-500 text-slate-900 font-bold text-xs">+ Add New Dish</button>
+                    <button onClick={syncFullMenuToDb} className="px-4 py-2 rounded-xl bg-slate-900 text-amber-400 font-bold text-xs">🔄 Sync Full {INITIAL_MENU.length}+ Menu</button>
+                  </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {menu.map((d) => (
                       <div key={d.id} className="border border-slate-200 rounded-xl p-3 flex justify-between items-center">
@@ -627,9 +942,19 @@
 
           {cartOpen && (
             <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-              <div className="bg-white w-full max-w-md rounded-3xl p-5">
-                <div className="flex justify-between mb-3"><h3 className="font-bold">Table {tableNumber} Cart</h3><button onClick={() => setCartOpen(false)}>✕</button></div>
-                <div className="space-y-2 mb-3">{cartItems.map((i) => <div key={i.id} className="flex justify-between text-sm"><span>{i.qty}× {i.name}</span><span className="font-bold">{formatINR(i.price * i.qty)}</span></div>)}</div>
+              <div className="bg-white w-full max-w-md rounded-3xl p-5 max-h-[85vh] overflow-y-auto">
+                <div className="flex justify-between items-center mb-3"><h3 className="font-bold text-base">Table {tableNumber} Cart</h3><button onClick={() => setCartOpen(false)} className="w-7 h-7 rounded-full bg-slate-100 font-bold text-xs">✕</button></div>
+                <div className="space-y-2.5 mb-3">
+                  {cartItems.map((i) => (
+                    <div key={i.id} className="flex items-center justify-between gap-2.5 text-sm bg-slate-50 px-3 py-2.5 rounded-xl border border-slate-100">
+                      <div className="flex-1 min-w-0">
+                        <div className="font-bold text-xs truncate">{i.name}</div>
+                        <div className="text-[11px] text-slate-500">{formatINR(i.price)} × {i.qty}</div>
+                      </div>
+                      <div className="font-bold text-xs shrink-0">{formatINR(i.price * i.qty)}</div>
+                    </div>
+                  ))}
+                </div>
                 <textarea rows={2} placeholder="Special notes..." value={orderNotes} onChange={(e) => setOrderNotes(e.target.value)} className="w-full p-2 border rounded-xl text-xs mb-3" />
                 <div className="flex justify-between font-black mb-3"><span>Total (incl. 5% GST)</span><span>{formatINR(cartTotal)}</span></div>
                 <button onClick={placeOrder} className="w-full py-3 rounded-xl bg-amber-500 text-slate-900 font-black text-sm">Send Order to Kitchen</button>
@@ -664,13 +989,106 @@
           )}
 
           {printBillOrder && (
-            <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-              <div className="bg-white w-full max-w-sm rounded-3xl p-5">
-                <div className="flex justify-between mb-2 print:hidden"><span className="font-bold">Tax Invoice</span><button onClick={() => setPrintBillOrder(null)}>✕</button></div>
-                <div className="text-center border-b border-dashed pb-2 mb-2"><div className="font-black">Spicycraft Restaurant</div><div className="text-xs text-slate-500">#{printBillOrder.billId} • Table {printBillOrder.tableNumber}</div></div>
-                <div className="space-y-1 text-xs border-b border-dashed pb-2 mb-2">{printBillOrder.items.map((i) => <div key={i.id} className="flex justify-between"><span>{i.qty}× {i.name}</span><span>{formatINR(i.price * i.qty)}</span></div>)}</div>
-                <div className="flex justify-between font-black text-sm mb-3"><span>Total</span><span>{formatINR(printBillOrder.total)}</span></div>
-                <button onClick={() => window.print()} className="print:hidden w-full py-2 rounded-xl bg-slate-900 text-white font-bold text-xs">Print Invoice</button>
+            <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border border-amber-200">
+                {/* Modal Top Bar (Hidden in Print) */}
+                <div className="flex justify-between items-center px-5 py-3 bg-slate-50 border-b border-slate-200 print:hidden">
+                  <span className="font-bold text-xs text-slate-700 uppercase tracking-wider">Tax Invoice Preview</span>
+                  <button onClick={() => setPrintBillOrder(null)} className="w-7 h-7 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center">✕</button>
+                </div>
+
+                {/* Aesthetic Gradient Header */}
+                <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-amber-700 text-white px-6 py-5 text-center relative overflow-hidden">
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-300/40 text-2xl mb-2 shadow-inner">
+                    🍽️
+                  </div>
+                  <div className="font-black text-xl tracking-wide text-amber-300">Spicycraft Restaurant</div>
+                  <div className="text-[11px] text-slate-200/90 mt-0.5">Authentic Flavours • Dine-In Tax Invoice</div>
+                  <div className="mt-3 inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-3 py-1 rounded-full text-[11px] font-semibold border border-white/15">
+                    <span>#{printBillOrder.billId}</span>
+                    <span>•</span>
+                    <span>Table {printBillOrder.tableNumber}</span>
+                  </div>
+                </div>
+
+                {/* Meta Info Row */}
+                <div className="px-6 py-3 bg-amber-50/70 border-b border-amber-100 flex items-center justify-between text-[11px]">
+                  <div className="text-slate-600">
+                    <span className="font-semibold text-slate-800">Date: </span>
+                    {new Date(printBillOrder.createdAt || Date.now()).toLocaleString('en-IN', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </div>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wide text-[10px] ${
+                      printBillOrder.paymentStatus === 'Paid'
+                        ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                        : printBillOrder.paymentStatus === 'Pending Verification'
+                        ? 'bg-amber-100 text-amber-700 border border-amber-200'
+                        : 'bg-rose-100 text-rose-700 border border-rose-200'
+                    }`}
+                  >
+                    {printBillOrder.paymentStatus}
+                  </span>
+                </div>
+
+                {/* Itemized Table */}
+                <div className="px-6 py-4">
+                  <div className="grid grid-cols-12 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-200 pb-2 mb-2">
+                    <span className="col-span-6">Item</span>
+                    <span className="col-span-2 text-center">Qty</span>
+                    <span className="col-span-4 text-right">Amount</span>
+                  </div>
+                  <div className="space-y-1.5 mb-4">
+                    {printBillOrder.items.map((i, idx) => (
+                      <div
+                        key={i.id}
+                        className={`grid grid-cols-12 items-center text-xs px-2 py-1.5 rounded-lg ${
+                          idx % 2 === 0 ? 'bg-slate-50' : 'bg-white'
+                        }`}
+                      >
+                        <span className="col-span-6 font-semibold text-slate-800">{i.name}</span>
+                        <span className="col-span-2 text-center text-slate-500 font-bold">×{i.qty}</span>
+                        <span className="col-span-4 text-right font-bold text-slate-900">{formatINR(i.price * i.qty)}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Subtotal / GST Breakdown */}
+                  <div className="border-t border-dashed border-slate-300 pt-3 space-y-1.5 text-xs mb-3">
+                    <div className="flex justify-between text-slate-600">
+                      <span>Subtotal</span>
+                      <span className="font-semibold">{formatINR(printBillOrder.subtotal)}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-600">
+                      <span>GST (5%)</span>
+                      <span className="font-semibold">{formatINR(printBillOrder.gst)}</span>
+                    </div>
+                  </div>
+
+                  {/* Highlighted Grand Total */}
+                  <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl px-4 py-3 flex justify-between items-center shadow-md mb-4">
+                    <span className="font-bold text-xs uppercase tracking-wider">Grand Total</span>
+                    <span className="font-black text-lg">{formatINR(printBillOrder.total)}</span>
+                  </div>
+
+                  {/* Footer Message */}
+                  <div className="text-center border-t border-dashed border-slate-200 pt-3">
+                    <div className="text-xs font-bold text-slate-800">Thank you for dining with us! 🙏</div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">Visit again at Spicycraft Restaurant</div>
+                  </div>
+
+                  <button
+                    onClick={() => window.print()}
+                    className="print:hidden mt-4 w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs shadow-lg transition"
+                  >
+                    🖨️ Print Aesthetic Invoice
+                  </button>
+                </div>
               </div>
             </div>
           )}
